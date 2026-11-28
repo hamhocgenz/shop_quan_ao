@@ -178,7 +178,7 @@ func (h *ProductHandler) BulkDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ProductHandler) Export(w http.ResponseWriter, _ *http.Request) {
-	items, cats, err := h.store.ExportAll()
+	items, cats, settings, err := h.store.ExportAll()
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "Không thể xuất dữ liệu sao lưu")
 		return
@@ -188,12 +188,14 @@ func (h *ProductHandler) Export(w http.ResponseWriter, _ *http.Request) {
 		"total":      len(items),
 		"categories": cats,
 		"products":   items,
+		"settings":   settings,
 	})
 }
 
 type importPayload struct {
-	Categories []model.Category `json:"categories"`
-	Products   []model.Product  `json:"products"`
+	Categories []model.Category    `json:"categories"`
+	Products   []model.Product     `json:"products"`
+	Settings   *model.SiteSettings `json:"settings,omitempty"`
 }
 
 func (h *ProductHandler) Import(w http.ResponseWriter, r *http.Request) {
@@ -203,7 +205,7 @@ func (h *ProductHandler) Import(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "Tệp JSON khôi phục không hợp lệ")
 		return
 	}
-	count, err := h.store.ImportAll(body.Products, body.Categories)
+	count, err := h.store.ImportAll(body.Products, body.Categories, body.Settings)
 	if err != nil {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, Ruler } from 'lucide-react';
-import { NUMBER_SIZE_CHART, SHOP_BRAND_TITLE, SHOP_PHONE_DISPLAY, SIZE_CHART } from '../config/shop';
+import { NUMBER_SIZE_CHART, SHOP_BRAND_TITLE, SIZE_CHART } from '../config/shop';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import type { SizeType } from '../types/product';
 
 interface SizeGuideModalProps {
@@ -10,6 +11,7 @@ interface SizeGuideModalProps {
 }
 
 export function SizeGuideModal({ open, initialTab = 'letter', onClose }: SizeGuideModalProps) {
+  const { settings } = useSiteSettings();
   const [tab, setTab] = useState<SizeType>(initialTab);
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export function SizeGuideModal({ open, initialTab = 'letter', onClose }: SizeGui
 
         <p className="mb-3 text-xs sm:text-sm text-[#6B7280]">
           Thông số tham khảo theo vóc dáng nam giới Việt Nam. Nếu cần tư vấn kỹ hơn, vui lòng gọi{' '}
-          <strong className="text-[#16A34A]">{SHOP_PHONE_DISPLAY}</strong> hoặc nhắn Zalo / Fanpage.
+          <strong className="text-[#16A34A]">{settings.phoneDisplay}</strong> hoặc nhắn Zalo / Fanpage.
         </p>
 
         <p className="mb-2 text-[11px] font-medium text-[#6B7280] sm:hidden">

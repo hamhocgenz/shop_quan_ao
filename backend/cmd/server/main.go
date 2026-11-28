@@ -31,6 +31,7 @@ func main() {
 	prodHandler := handler.NewProductHandler(st, authMgr, cfg.SiteURL)
 	catHandler := handler.NewCategoryHandler(st)
 	uploadHandler := handler.NewUploadHandler(st)
+	settingsHandler := handler.NewSettingsHandler(st)
 
 	mux := http.NewServeMux()
 
@@ -40,6 +41,7 @@ func main() {
 	mux.HandleFunc("GET /api/products", prodHandler.List)
 	mux.HandleFunc("GET /api/products/{idOrSlug}", prodHandler.Detail)
 	mux.HandleFunc("GET /api/media/{id}", uploadHandler.ServeMedia)
+	mux.HandleFunc("GET /api/settings", settingsHandler.Get)
 	mux.HandleFunc("GET /sitemap.xml", prodHandler.Sitemap)
 
 	// Auth routes
@@ -60,8 +62,9 @@ func main() {
 	mux.HandleFunc("PUT /api/categories/{slug}", handler.RequireAdmin(authMgr, catHandler.Update))
 	mux.HandleFunc("DELETE /api/categories/{slug}", handler.RequireAdmin(authMgr, catHandler.Delete))
 
-	// Protected Admin routes — Media & Backup
+	// Protected Admin routes — Media, Settings & Backup
 	mux.HandleFunc("POST /api/upload", handler.RequireAdmin(authMgr, uploadHandler.Upload))
+	mux.HandleFunc("PUT /api/settings", handler.RequireAdmin(authMgr, settingsHandler.Update))
 	mux.HandleFunc("GET /api/admin/export", handler.RequireAdmin(authMgr, prodHandler.Export))
 	mux.HandleFunc("POST /api/admin/import", handler.RequireAdmin(authMgr, prodHandler.Import))
 

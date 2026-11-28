@@ -99,3 +99,33 @@ type MediaRecord struct {
 	MimeType string
 	Data     []byte
 }
+
+type HeroSlide struct {
+	ID       string `json:"id"`
+	Eyebrow  string `json:"eyebrow"`
+	Title    string `json:"title"`
+	Subtitle string `json:"subtitle"`
+	CtaLabel string `json:"ctaLabel"`
+	CtaTo    string `json:"ctaTo"`
+	Image    string `json:"image"`
+}
+
+type SectionBanner struct {
+	Eyebrow  string `json:"eyebrow"`
+	Title    string `json:"title"`
+	Subtitle string `json:"subtitle"`
+	To       string `json:"to"`
+	Image    string `json:"image"`
+}
+
+type SiteSettings struct {
+	Phone           string        `json:"phone"`
+	PhoneDisplay    string        `json:"phoneDisplay"`
+	ZaloUrl         string        `json:"zaloUrl"`
+	FacebookUrl     string        `json:"facebookUrl"`
+	Announcements   []string      `json:"announcements"`
+	HeroSlides      []HeroSlide   `json:"heroSlides"`
+	OuterwearBanner SectionBanner `json:"outerwearBanner"`
+	PoloBanner      SectionBanner `json:"poloBanner"`
+	UpdatedAt       string        `json:"updatedAt,omitempty"`
+}

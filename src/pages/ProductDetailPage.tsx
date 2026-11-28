@@ -21,13 +21,9 @@ import type { CategoryInfo, Product } from '../types/product';
 import {
   NUMBER_SIZE_CHART,
   SHOP_BRAND_TITLE,
-  SHOP_FACEBOOK_URL,
-  SHOP_PHONE,
-  SHOP_PHONE_DISPLAY,
-  SHOP_PHONE_HREF,
-  SHOP_ZALO_HREF,
   SIZE_CHART,
 } from '../config/shop';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import { buildContactInquiry, formatVND } from '../lib/format';
 import { ProductCard } from '../components/ProductCard';
 import { SizeGuideModal } from '../components/SizeGuideModal';
@@ -39,6 +35,7 @@ import { BrandLogo } from '../components/BrandLogo';
 export function ProductDetailPage() {
   const { slug = '' } = useParams();
   const { showToast } = useToast();
+  const { settings, phoneHref } = useSiteSettings();
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
   const [categories, setCategories] = useState<CategoryInfo[]>(FALLBACK_CATEGORIES);
@@ -166,10 +163,10 @@ export function ProductDetailPage() {
             Về trang chủ
           </Link>
           <a
-            href={SHOP_PHONE_HREF}
+            href={phoneHref}
             className="rounded-lg bg-[#16A34A] px-5 py-2.5 text-sm font-bold text-white"
           >
-            Gọi {SHOP_PHONE_DISPLAY}
+            Gọi {settings.phoneDisplay}
           </a>
         </div>
       </div>
@@ -249,14 +246,14 @@ export function ProductDetailPage() {
                 {formatVND(product.price)}
               </span>
               <a
-                href={SHOP_PHONE_HREF}
+                href={phoneHref}
                 className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#16A34A] px-3.5 text-xs font-bold text-white hover:bg-[#15803D] transition"
               >
                 <Phone className="h-3.5 w-3.5 shrink-0" />
-                <span>Gọi {SHOP_PHONE_DISPLAY}</span>
+                <span>Gọi {settings.phoneDisplay}</span>
               </a>
               <a
-                href={SHOP_ZALO_HREF}
+                href={settings.zaloUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0068FF] px-3.5 text-xs font-bold text-white hover:bg-[#0054CC] transition"
@@ -265,7 +262,7 @@ export function ProductDetailPage() {
                 <span>Chat Zalo</span>
               </a>
               <a
-                href={SHOP_FACEBOOK_URL}
+                href={settings.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1877F2] px-3.5 text-xs font-bold text-white hover:bg-[#1464CC] transition"
@@ -510,16 +507,16 @@ export function ProductDetailPage() {
 
                 <div className="space-y-2.5">
                   <a
-                    href={SHOP_PHONE_HREF}
+                    href={phoneHref}
                     className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#16A34A] px-4 py-3 text-sm font-extrabold uppercase tracking-wide text-white shadow hover:bg-[#15803D] transition"
                   >
                     <Phone className="h-4 w-4 shrink-0" />
-                    <span>GỌI NGAY: {SHOP_PHONE_DISPLAY}</span>
+                    <span>GỌI NGAY: {settings.phoneDisplay}</span>
                   </a>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <a
-                      href={SHOP_ZALO_HREF}
+                      href={settings.zaloUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex min-h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0068FF] px-3 py-3 text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white shadow hover:bg-[#0054CC] transition"
@@ -529,7 +526,7 @@ export function ProductDetailPage() {
                     </a>
 
                     <a
-                      href={SHOP_FACEBOOK_URL}
+                      href={settings.facebookUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex min-h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1877F2] px-3 py-3 text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white shadow hover:bg-[#1464CC] transition"
@@ -541,11 +538,11 @@ export function ProductDetailPage() {
 
                   <button
                     type="button"
-                    onClick={() => copyText(SHOP_PHONE, `Đã sao chép số ${SHOP_PHONE}`)}
+                    onClick={() => copyText(settings.phone, `Đã sao chép số ${settings.phone}`)}
                     className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5 text-xs font-bold text-[#111827] hover:bg-[#F3F4F6] transition cursor-pointer"
                   >
                     <Copy className="h-4 w-4 shrink-0" />
-                    <span>Sao chép SĐT {SHOP_PHONE}</span>
+                    <span>Sao chép SĐT {settings.phone}</span>
                   </button>
                 </div>
               </div>
@@ -562,7 +559,7 @@ export function ProductDetailPage() {
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="h-4 w-4 shrink-0 text-[#16A34A]" />
-                <span>Hotline: {SHOP_PHONE_DISPLAY}</span>
+                <span>Hotline: {settings.phoneDisplay}</span>
               </div>
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-[#141619]" />

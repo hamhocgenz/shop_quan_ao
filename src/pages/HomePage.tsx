@@ -3,14 +3,11 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Eye, Phone, Award, Scissors, MessageSquare } from 'lucide-react';
 import {
   FABRIC_TECH_CARDS,
-  HERO_SLIDES,
   MIX_MATCH_COMBOS,
-  SHOP_FACEBOOK_URL,
   SHOP_NAME,
-  SHOP_PHONE_DISPLAY,
-  SHOP_PHONE_HREF,
 } from '../config/shop';
-import { fetchCategories, fetchProducts, getCachedProducts } from '../lib/api';
+import { useSiteSettings } from '../context/SiteSettingsContext';
+import { fetchCategories, fetchProducts, getCachedProducts, resolveMediaUrl } from '../lib/api';
 import { FALLBACK_CATEGORIES } from '../data/fallbackCatalog';
 import type { CategoryInfo, Product } from '../types/product';
 import { ProductCard } from '../components/ProductCard';
@@ -27,6 +24,7 @@ const FEATURED_TABS = [
 ] as const;
 
 export function HomePage() {
+  const { settings, phoneHref } = useSiteSettings();
   const [products, setProducts] = useState<Product[]>(() => getCachedProducts());
   const [categories, setCategories] = useState<CategoryInfo[]>(FALLBACK_CATEGORIES);
   const [slideIdx, setSlideIdx] = useState(0);
@@ -36,6 +34,9 @@ export function HomePage() {
     color?: string;
     size?: string;
   }>({ product: null });
+
+  const heroSlides = settings.heroSlides;
+  const activeSlideIdx = slideIdx % Math.max(1, heroSlides.length);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,11 +58,12 @@ export function HomePage() {
   }, []);
 
   useEffect(() => {
+    if (heroSlides.length <= 1) return;
     const id = window.setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+      setSlideIdx((prev) => (prev + 1) % heroSlides.length);
     }, 5500);
     return () => window.clearInterval(id);
-  }, []);
+  }, [heroSlides.length]);
 
   const outerwearList = useMemo(
     () => products.filter((p) => p.category === 'ao-khoac' || p.category === 'ao-blazer').slice(0, 8),
@@ -151,24 +153,24 @@ export function HomePage() {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: 'Băng Anh Store',
-      description:
-        'Băng Anh Store — Thời trang nam hiện đại, phom dáng chuẩn người Việt. Tư vấn size và đặt hàng trực tiếp 0359.748.769.',
+      description: `Băng Anh Store — Thời trang nam hiện đại, phom dáng chuẩn người Việt. Tư vấn size và đặt hàng trực tiếp ${settings.phoneDisplay}.`,
       potentialAction: {
         '@type': 'SearchAction',
         target: '/search?q={search_term_string}',
         'query-input': 'required name=search_term_string',
       },
     }),
-    []
+    [settings.phoneDisplay]
   );
 
-  const currentSlide = HERO_SLIDES[slideIdx];
+  const currentSlide = heroSlides[activeSlideIdx] || heroSlides[0];
+  const { outerwearBanner, poloBanner } = settings;
 
   return (
     <main>
       <SeoHead
-        title="Băng Anh Store — Thời Trang Nam Hiện Đại | Tư vấn 0359.748.769"
-        description="Khám phá bộ sưu tập áo khoác gió, áo polo, sơ mi chống nhăn, blazer và quần âu cao cấp tại Băng Anh Store. Tư vấn trực tiếp Hotline 0359.748.769."
+        title={`Băng Anh Store — Thời Trang Nam Hiện Đại | Tư vấn ${settings.phoneDisplay}`}
+        description={`Khám phá bộ sưu tập áo khoác gió, áo polo, sơ mi chống nhăn, blazer và quần âu cao cấp tại Băng Anh Store. Tư vấn trực tiếp Hotline ${settings.phoneDisplay}.`}
         canonicalPath="/"
         jsonLd={homeJsonLd}
       />
@@ -176,13 +178,13 @@ export function HomePage() {
       {/* 1. Hero Banner Slider */}
       <section className="relative w-full overflow-hidden bg-[#141619]">
         <div className="relative h-[390px] sm:h-[460px] lg:h-[520px] w-full">
-          {HERO_SLIDES.map((slide, idx) => (
+          {heroSlides.map((slide, idx) => (
             <img
-              key={slide.id}
-              src={slide.image}
+              key={`${slide.id}-${idx}`}
+              src={resolveMediaUrl(slide.image)}
               alt={slide.title}
               className={`absolute inset-0 h-full w-full object-cover object-[center_20%] transition-opacity duration-700 ${
-                idx === slideIdx ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                idx === activeSlideIdx ? 'opacity-100' : 'opacity-0 pointer-events-none'
               }`}
             />
           ))}
@@ -208,11 +210,11 @@ export function HomePage() {
                   <span>›</span>
                 </Link>
                 <a
-                  href={SHOP_PHONE_HREF}
+                  href={phoneHref}
                   className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/40 bg-black/35 px-4 text-xs sm:text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/15 transition"
                 >
                   <Phone className="h-4 w-4 text-[#E4B65E]" />
-                  <span>Tư vấn: {SHOP_PHONE_DISPLAY}</span>
+                  <span>Tư vấn: {settings.phoneDisplay}</span>
                 </a>
               </div>
             </div>
@@ -221,7 +223,7 @@ export function HomePage() {
           <button
             type="button"
             aria-label="Slide trước"
-            onClick={() => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+            onClick={() => setSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
             className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs hover:bg-black/65 transition cursor-pointer"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -230,21 +232,21 @@ export function HomePage() {
           <button
             type="button"
             aria-label="Slide tiếp theo"
-            onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
+            onClick={() => setSlideIdx((prev) => (prev + 1) % heroSlides.length)}
             className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs hover:bg-black/65 transition cursor-pointer"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
 
           <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2">
-            {HERO_SLIDES.map((s, idx) => (
+            {heroSlides.map((s, idx) => (
               <button
-                key={s.id}
+                key={`${s.id}-${idx}`}
                 type="button"
                 aria-label={`Chọn slide ${idx + 1}`}
                 onClick={() => setSlideIdx(idx)}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  idx === slideIdx ? 'w-8 bg-[#E4B65E]' : 'w-3 bg-white/50 hover:bg-white/80'
+                  idx === activeSlideIdx ? 'w-8 bg-[#E4B65E]' : 'w-3 bg-white/50 hover:bg-white/80'
                 }`}
               />
             ))}
@@ -276,24 +278,24 @@ export function HomePage() {
       {/* 2. Collection Banner 1 + Outerwear Grid */}
       <section className="mx-auto max-w-[1360px] px-4 sm:px-6 pt-10">
         <Link
-          to="/collections/ao-khoac"
+          to={outerwearBanner.to}
           className="group relative mb-6 block overflow-hidden rounded-2xl bg-[#141619]"
         >
           <img
-            src="/images/banners/banner-outerwear.png"
-            alt="Bộ sưu tập Áo Khoác Thu Đông"
+            src={resolveMediaUrl(outerwearBanner.image)}
+            alt={outerwearBanner.title}
             className="h-44 sm:h-64 lg:h-72 w-full object-cover object-[center_20%] transition duration-700 group-hover:scale-[1.02]"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent" />
           <div className="absolute inset-0 flex flex-col justify-center px-6 sm:px-10 text-white">
             <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E4B65E]">
-              OUTERWEAR COLLECTION
+              {outerwearBanner.eyebrow}
             </span>
             <h2 className="font-editorial mt-1 text-2xl sm:text-4xl font-semibold">
-              ÁO KHOÁC THU ĐÔNG
+              {outerwearBanner.title}
             </h2>
             <p className="mt-1.5 max-w-md text-xs sm:text-sm text-white/85">
-              Áo gió 2 lớp cản gió, Da lộn Velora, Áo phao giữ nhiệt nhẹ tênh
+              {outerwearBanner.subtitle}
             </p>
           </div>
         </Link>
@@ -321,24 +323,24 @@ export function HomePage() {
       {/* 3. Collection Banner 2 + Smart Polo & Shirt Grid */}
       <section className="mx-auto max-w-[1360px] px-4 sm:px-6 pt-12">
         <Link
-          to="/collections/ao-polo"
+          to={poloBanner.to}
           className="group relative mb-6 block overflow-hidden rounded-2xl bg-[#141619]"
         >
           <img
-            src="/images/banners/banner-polo.png"
-            alt="Smart Polo và Sơ mi công sở"
+            src={resolveMediaUrl(poloBanner.image)}
+            alt={poloBanner.title}
             className="h-44 sm:h-64 lg:h-72 w-full object-cover object-[center_20%] transition duration-700 group-hover:scale-[1.02]"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent" />
           <div className="absolute inset-0 flex flex-col justify-center px-6 sm:px-10 text-white">
             <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E4B65E]">
-              SMART CASUAL & OFFICE
+              {poloBanner.eyebrow}
             </span>
             <h2 className="font-editorial mt-1 text-2xl sm:text-4xl font-semibold">
-              POLO & SƠ MI LỊCH LÃM
+              {poloBanner.title}
             </h2>
             <p className="mt-1.5 max-w-md text-xs sm:text-sm text-white/85">
-              Thoáng khí tự nhiên & Sợi tre Bamboo Silk chống nhăn suốt 8 giờ làm việc
+              {poloBanner.subtitle}
             </p>
           </div>
         </Link>
@@ -369,7 +371,7 @@ export function HomePage() {
           <div className="mb-7 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div>
               <span className="inline-block rounded bg-[#C8963E] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#141619]">
-                {SHOP_NAME} · HOTLINE {SHOP_PHONE_DISPLAY}
+                {SHOP_NAME} · HOTLINE {settings.phoneDisplay}
               </span>
               <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-white">
                 SẢN PHẨM NỔI BẬT TẠI {SHOP_NAME}
@@ -452,7 +454,7 @@ export function HomePage() {
             </h2>
           </div>
           <span className="text-xs text-[#6B7280] hidden sm:inline">
-            Nhắn Fanpage hoặc gọi {SHOP_PHONE_DISPLAY} để được tư vấn phối đồ trọn bộ
+            Nhắn Fanpage hoặc gọi {settings.phoneDisplay} để được tư vấn phối đồ trọn bộ
           </span>
         </div>
 
@@ -535,7 +537,7 @@ export function HomePage() {
               </div>
             </div>
             <a
-              href={SHOP_FACEBOOK_URL}
+              href={settings.facebookUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="shrink-0 rounded-xl bg-[#C8963E] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#141619] hover:bg-[#E4B65E] transition"
@@ -576,7 +578,7 @@ export function HomePage() {
               <div>
                 <h3 className="text-sm font-bold text-white">Tư vấn 1-1 tận tâm</h3>
                 <p className="mt-1 text-xs leading-relaxed text-white/70">
-                  Liên hệ Hotline {SHOP_PHONE_DISPLAY} hoặc Facebook Page để được gợi ý size & phối đồ chuẩn xác.
+                  Liên hệ Hotline {settings.phoneDisplay} hoặc Facebook Page để được gợi ý size & phối đồ chuẩn xác.
                 </p>
               </div>
             </div>

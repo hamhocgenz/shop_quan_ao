@@ -2,13 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Phone, Facebook, MessageCircle, Copy, ArrowUpRight } from 'lucide-react';
 import type { Product } from '../types/product';
-import {
-  SHOP_FACEBOOK_URL,
-  SHOP_PHONE,
-  SHOP_PHONE_DISPLAY,
-  SHOP_PHONE_HREF,
-  SHOP_ZALO_HREF,
-} from '../config/shop';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import { buildContactInquiry, formatVND } from '../lib/format';
 import { resolveMediaUrl } from '../lib/api';
 import { useToast } from './ToastProvider';
@@ -27,6 +21,7 @@ export function QuickContactModal({
   onClose,
 }: QuickContactModalProps) {
   const { showToast } = useToast();
+  const { settings, phoneHref } = useSiteSettings();
   const [selectedColor, setSelectedColor] = useState(initialColor || '');
   const [selectedSize, setSelectedSize] = useState(initialSize || '');
 
@@ -172,14 +167,14 @@ export function QuickContactModal({
             <div className="space-y-2 pt-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <a
-                  href={SHOP_PHONE_HREF}
+                  href={phoneHref}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#15803D] transition"
                 >
                   <Phone className="h-4 w-4" />
-                  <span>Gọi {SHOP_PHONE_DISPLAY}</span>
+                  <span>Gọi {settings.phoneDisplay}</span>
                 </a>
                 <a
-                  href={SHOP_ZALO_HREF}
+                  href={settings.zaloUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0068FF] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0054CC] transition"
@@ -190,7 +185,7 @@ export function QuickContactModal({
               </div>
 
               <a
-                href={SHOP_FACEBOOK_URL}
+                href={settings.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1464CC] transition"
@@ -202,11 +197,11 @@ export function QuickContactModal({
               <div className="flex items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => handleCopy(SHOP_PHONE, `Đã sao chép SĐT ${SHOP_PHONE}`)}
+                  onClick={() => handleCopy(settings.phone, `Đã sao chép SĐT ${settings.phone}`)}
                   className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  <span>Copy SĐT {SHOP_PHONE}</span>
+                  <span>Copy SĐT {settings.phone}</span>
                 </button>
 
                 {product.slug && (

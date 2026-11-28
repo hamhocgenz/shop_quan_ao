@@ -1,3 +1,5 @@
+import type { SectionBanner, SiteSettings } from '../types/product';
+
 export const SHOP_NAME = 'BĂNG ANH STORE';
 export const SHOP_BRAND_TITLE = 'Băng Anh Store';
 export const SHOP_PHONE = '0359748769';
@@ -6,6 +8,19 @@ export const SHOP_PHONE_HREF = 'tel:0359748769';
 export const SHOP_ZALO_HREF = 'https://zalo.me/0359748769';
 export const SHOP_FACEBOOK_URL =
   'https://www.facebook.com/profile.php?id=61596942994015&mibextid=wwXIfr&rdid=cFMUjpMUEFWBwRaE&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1FcHSKDmU9%2F%3Fmibextid%3DwwXIfr#';
+
+export function sanitizePhoneDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  return digits || SHOP_PHONE;
+}
+
+export function formatPhoneDisplay(raw: string): string {
+  const digits = sanitizePhoneDigits(raw);
+  if (digits.length === 10 || digits.length === 11) {
+    return `${digits.slice(0, 4)}.${digits.slice(4, 7)}.${digits.slice(7)}`;
+  }
+  return raw.trim() || SHOP_PHONE_DISPLAY;
+}
 
 export const ANNOUNCEMENTS = [
   '✨ BĂNG ANH STORE — Thời trang nam hiện đại, phom dáng chuẩn người Việt',
@@ -151,4 +166,32 @@ export const PRESET_CATEGORY_BANNERS = [
   { label: 'Banner Polo & Sơ mi', url: '/images/banners/banner-polo.png' },
   { label: 'Banner Công sở', url: '/images/banners/hero-office.png' },
   { label: 'Banner Thể thao', url: '/images/banners/hero-jacket.png' },
+  { label: 'Banner Polo Năng động', url: '/images/banners/hero-polo.png' },
 ];
+
+export const DEFAULT_OUTERWEAR_BANNER: SectionBanner = {
+  eyebrow: 'OUTERWEAR COLLECTION',
+  title: 'ÁO KHOÁC THU ĐÔNG',
+  subtitle: 'Áo gió 2 lớp cản gió, Da lộn Velora, Áo phao giữ nhiệt nhẹ tênh',
+  to: '/collections/ao-khoac',
+  image: '/images/banners/banner-outerwear.png',
+};
+
+export const DEFAULT_POLO_BANNER: SectionBanner = {
+  eyebrow: 'SMART CASUAL & OFFICE',
+  title: 'POLO & SƠ MI LỊCH LÃM',
+  subtitle: 'Thoáng khí tự nhiên & Sợi tre Bamboo Silk chống nhăn suốt 8 giờ làm việc',
+  to: '/collections/ao-polo',
+  image: '/images/banners/banner-polo.png',
+};
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  phone: SHOP_PHONE,
+  phoneDisplay: SHOP_PHONE_DISPLAY,
+  zaloUrl: SHOP_ZALO_HREF,
+  facebookUrl: SHOP_FACEBOOK_URL,
+  announcements: ANNOUNCEMENTS,
+  heroSlides: HERO_SLIDES,
+  outerwearBanner: DEFAULT_OUTERWEAR_BANNER,
+  poloBanner: DEFAULT_POLO_BANNER,
+};

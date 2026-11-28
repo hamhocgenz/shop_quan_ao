@@ -74,3 +74,33 @@ export interface AdminStats {
   mediaCount?: number;
   categories?: CategoryStat[];
 }
+
+export interface HeroSlide {
+  id: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaTo: string;
+  image: string;
+}
+
+export interface SectionBanner {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  to: string;
+  image: string;
+}
+
+export interface SiteSettings {
+  phone: string;
+  phoneDisplay: string;
+  zaloUrl: string;
+  facebookUrl: string;
+  announcements: string[];
+  heroSlides: HeroSlide[];
+  outerwearBanner: SectionBanner;
+  poloBanner: SectionBanner;
+  updatedAt?: string;
+}

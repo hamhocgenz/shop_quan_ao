@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/ToastProvider';
+import { SiteSettingsProvider } from './context/SiteSettingsContext';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { FloatingContact } from './components/FloatingContact';
@@ -38,53 +39,55 @@ function StorefrontLayout({ children }: { children: React.ReactNode }) {
 export function App() {
   return (
     <ToastProvider>
-      <BrowserRouter>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <StorefrontLayout>
-                  <HomePage />
-                </StorefrontLayout>
-              }
-            />
-            <Route
-              path="/collections/:slug"
-              element={
-                <StorefrontLayout>
-                  <CollectionPage />
-                </StorefrontLayout>
-              }
-            />
-            <Route
-              path="/search"
-              element={
-                <StorefrontLayout>
-                  <CollectionPage />
-                </StorefrontLayout>
-              }
-            />
-            <Route
-              path="/products/:slug"
-              element={
-                <StorefrontLayout>
-                  <ProductDetailPage />
-                </StorefrontLayout>
-              }
-            />
-            <Route path="/admin" element={<AdminPage />} />
-            <Route
-              path="*"
-              element={
-                <StorefrontLayout>
-                  <HomePage />
-                </StorefrontLayout>
-              }
-            />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
+      <SiteSettingsProvider>
+        <BrowserRouter>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <StorefrontLayout>
+                    <HomePage />
+                  </StorefrontLayout>
+                }
+              />
+              <Route
+                path="/collections/:slug"
+                element={
+                  <StorefrontLayout>
+                    <CollectionPage />
+                  </StorefrontLayout>
+                }
+              />
+              <Route
+                path="/search"
+                element={
+                  <StorefrontLayout>
+                    <CollectionPage />
+                  </StorefrontLayout>
+                }
+              />
+              <Route
+                path="/products/:slug"
+                element={
+                  <StorefrontLayout>
+                    <ProductDetailPage />
+                  </StorefrontLayout>
+                }
+              />
+              <Route path="/admin" element={<AdminPage />} />
+              <Route
+                path="*"
+                element={
+                  <StorefrontLayout>
+                    <HomePage />
+                  </StorefrontLayout>
+                }
+              />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </SiteSettingsProvider>
     </ToastProvider>
   );
 }

@@ -1,20 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Truck, RefreshCw, PhoneCall, ShieldCheck, Facebook, MessageCircle } from 'lucide-react';
-import {
-  SHOP_BRAND_TITLE,
-  SHOP_FACEBOOK_URL,
-  SHOP_NAME,
-  SHOP_PHONE_DISPLAY,
-  SHOP_PHONE_HREF,
-  SHOP_ZALO_HREF,
-} from '../config/shop';
+import { SHOP_BRAND_TITLE, SHOP_NAME } from '../config/shop';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import { fetchCategories } from '../lib/api';
 import { FALLBACK_CATEGORIES } from '../data/fallbackCatalog';
 import type { CategoryInfo } from '../types/product';
 import { BrandLogo } from './BrandLogo';
 
 export function Footer() {
+  const { settings, phoneHref } = useSiteSettings();
   const [categories, setCategories] = useState<CategoryInfo[]>(FALLBACK_CATEGORIES);
 
   useEffect(() => {
@@ -52,13 +47,13 @@ export function Footer() {
             </div>
           </div>
 
-          <a href={SHOP_PHONE_HREF} className="flex items-center gap-3.5 group">
+          <a href={phoneHref} className="flex items-center gap-3.5 group">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#141619] text-[#E4B65E] shadow-xs group-hover:bg-[#16A34A] group-hover:text-white transition">
               <PhoneCall className="h-5 w-5" />
             </div>
             <div>
               <p className="text-sm font-bold text-[#111827] group-hover:text-[#16A34A]">
-                {SHOP_PHONE_DISPLAY}
+                {settings.phoneDisplay}
               </p>
               <p className="text-xs text-[#6B7280]">Tư vấn trực tiếp 8:00 - 22:00</p>
             </div>
@@ -89,14 +84,14 @@ export function Footer() {
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <a
-                  href={SHOP_PHONE_HREF}
+                  href={phoneHref}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] px-3 py-2 text-xs font-bold text-white hover:bg-[#15803D] transition"
                 >
                   <PhoneCall className="h-3.5 w-3.5" />
-                  <span>{SHOP_PHONE_DISPLAY}</span>
+                  <span>{settings.phoneDisplay}</span>
                 </a>
                 <a
-                  href={SHOP_ZALO_HREF}
+                  href={settings.zaloUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#0068FF] px-3 py-2 text-xs font-bold text-white hover:bg-[#0054CC] transition"
@@ -104,7 +99,7 @@ export function Footer() {
                   <span>Zalo</span>
                 </a>
                 <a
-                  href={SHOP_FACEBOOK_URL}
+                  href={settings.facebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#1877F2] px-3 py-2 text-xs font-bold text-white hover:bg-[#1464CC] transition"
@@ -150,24 +145,24 @@ export function Footer() {
                 <div>
                   <p className="text-xs text-white/60">Hotline / Zalo tư vấn nhanh</p>
                   <a
-                    href={SHOP_PHONE_HREF}
+                    href={phoneHref}
                     className="text-lg font-extrabold tracking-wide text-[#E4B65E] hover:underline"
                   >
-                    {SHOP_PHONE_DISPLAY}
+                    {settings.phoneDisplay}
                   </a>
                 </div>
                 <div className="flex flex-col gap-2">
                   <a
-                    href={SHOP_ZALO_HREF}
+                    href={settings.zaloUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0068FF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0054CC] transition"
                   >
                     <MessageCircle className="h-4 w-4" />
-                    <span>Chat Zalo {SHOP_PHONE_DISPLAY}</span>
+                    <span>Chat Zalo {settings.phoneDisplay}</span>
                   </a>
                   <a
-                    href={SHOP_FACEBOOK_URL}
+                    href={settings.facebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1877F2] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1464CC] transition"
@@ -184,7 +179,7 @@ export function Footer() {
           </div>
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/55">
-            <p>© 2026 {SHOP_NAME} · Tư vấn & Đặt hàng: {SHOP_PHONE_DISPLAY}</p>
+            <p>© 2026 {SHOP_NAME} · Tư vấn & Đặt hàng: {settings.phoneDisplay}</p>
             <p>Showroom Thời Trang Nam · Hỗ trợ tư vấn trực tiếp mỗi ngày</p>
           </div>
         </div>

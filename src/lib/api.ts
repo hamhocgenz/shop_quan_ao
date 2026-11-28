@@ -1,5 +1,5 @@
 import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS } from '../data/fallbackCatalog';
-import type { AdminStats, CategoryInfo, CategoryPayload, Product } from '../types/product';
+import type { AdminStats, CategoryInfo, CategoryPayload, Product, SiteSettings } from '../types/product';
 
 export const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || '').replace(/\/+$/, '');
 const TOKEN_STORAGE_KEY = 'banganh_admin_token';
@@ -280,27 +280,44 @@ export async function uploadImageApi(file: File): Promise<string> {
   return data.url as string;
 }
 
+export async function fetchSiteSettingsApi(signal?: AbortSignal): Promise<SiteSettings> {
+  const data = await requestJson<{ settings: SiteSettings }>('/api/settings', { signal });
+  return data.settings;
+}
+
+export async function updateSiteSettingsApi(payload: SiteSettings): Promise<SiteSettings> {
+  const data = await requestJson<{ settings: SiteSettings }>('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return data.settings;
+}
+
 export async function exportProductsApi(): Promise<{
   exportedAt: string;
   total: number;
   categories?: CategoryInfo[];
   products: Product[];
+  settings?: SiteSettings;
 }> {
   return requestJson<{
     exportedAt: string;
     total: number;
     categories?: CategoryInfo[];
     products: Product[];
+    settings?: SiteSettings;
   }>('/api/admin/export');
 }
 
 export async function importProductsApi(
   products: Product[],
-  categories?: CategoryInfo[]
+  categories?: CategoryInfo[],
+  settings?: SiteSettings
 ): Promise<{ ok: boolean; imported: number }> {
   return requestJson<{ ok: boolean; imported: number }>('/api/admin/import', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ products, categories }),
+    body: JSON.stringify({ products, categories, settings }),
   });
 }

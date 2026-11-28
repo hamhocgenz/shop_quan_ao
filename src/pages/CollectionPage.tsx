@@ -4,6 +4,7 @@ import { SlidersHorizontal, RotateCcw, X, ChevronLeft, ChevronRight } from 'luci
 import { fetchCategories, fetchProducts, resolveMediaUrl } from '../lib/api';
 import { FALLBACK_CATEGORIES } from '../data/fallbackCatalog';
 import { SHOP_NAME } from '../config/shop';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import type { CategoryInfo, Product } from '../types/product';
 import { ProductCard } from '../components/ProductCard';
 import { QuickContactModal } from '../components/QuickContactModal';
@@ -53,6 +54,7 @@ const COLOR_FILTERS = [
 ];
 
 export function CollectionPage() {
+  const { settings } = useSiteSettings();
   const { slug = 'all' } = useParams();
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('q') || '';
@@ -143,7 +145,7 @@ export function CollectionPage() {
     if (searchQuery) {
       return {
         title: `KẾT QUẢ TÌM KIẾM: "${searchQuery}"`,
-        subtitle: 'Liên hệ ngay 0359.748.769 hoặc Zalo / Fanpage để kiểm tra tồn kho từng size',
+        subtitle: `Liên hệ ngay ${settings.phoneDisplay} hoặc Zalo / Fanpage để kiểm tra tồn kho từng size`,
         banner: '/images/banners/hero-office.png',
       };
     }
@@ -344,7 +346,7 @@ export function CollectionPage() {
     <main>
       <SeoHead
         title={`${headerMeta.title} — Băng Anh Store`}
-        description={`${headerMeta.subtitle}. Liên hệ tư vấn trực tiếp Hotline 0359.748.769.`}
+        description={`${headerMeta.subtitle}. Liên hệ tư vấn trực tiếp Hotline ${settings.phoneDisplay}.`}
         canonicalPath={searchQuery ? `/search?q=${encodeURIComponent(searchQuery)}` : `/collections/${slug}`}
         image={headerMeta.banner}
         noIndex={Boolean(searchQuery)}
@@ -427,7 +429,7 @@ export function CollectionPage() {
                   Không tìm thấy sản phẩm phù hợp
                 </p>
                 <p className="mt-1 text-sm text-[#6B7280]">
-                  Thử bỏ bớt điều kiện lọc hoặc liên hệ trực tiếp 0359.748.769 để được tư vấn mẫu tương tự.
+                  Thử bỏ bớt điều kiện lọc hoặc liên hệ trực tiếp {settings.phoneDisplay} để được tư vấn mẫu tương tự.
                 </p>
                 <button
                   type="button"

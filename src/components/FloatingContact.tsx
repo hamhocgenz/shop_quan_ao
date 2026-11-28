@@ -1,13 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Phone, Facebook, ArrowUp, MessageCircle } from 'lucide-react';
-import {
-  SHOP_FACEBOOK_URL,
-  SHOP_PHONE_DISPLAY,
-  SHOP_PHONE_HREF,
-  SHOP_ZALO_HREF,
-} from '../config/shop';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 
 export function FloatingContact() {
+  const { settings, phoneHref } = useSiteSettings();
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
@@ -28,33 +24,33 @@ export function FloatingContact() {
       {/* Desktop / Tablet Vertical Quick Rail */}
       <div className="fixed bottom-6 right-4 z-30 hidden md:flex flex-col items-end gap-2">
         <a
-          href={SHOP_PHONE_HREF}
-          title={`Gọi ngay ${SHOP_PHONE_DISPLAY}`}
-          aria-label={`Gọi điện ${SHOP_PHONE_DISPLAY}`}
+          href={phoneHref}
+          title={`Gọi ngay ${settings.phoneDisplay}`}
+          aria-label={`Gọi điện ${settings.phoneDisplay}`}
           className="group relative flex h-10 w-10 items-center justify-center rounded-full bg-[#16A34A] text-white shadow-lg hover:scale-105 hover:bg-[#15803D] transition"
         >
           <span className="pointer-events-none absolute right-12 whitespace-nowrap rounded-lg bg-[#141619] px-2.5 py-1 text-[11px] font-bold text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100">
-            Gọi {SHOP_PHONE_DISPLAY}
+            Gọi {settings.phoneDisplay}
           </span>
           <Phone className="h-4 w-4" />
         </a>
 
         <a
-          href={SHOP_ZALO_HREF}
+          href={settings.zaloUrl}
           target="_blank"
           rel="noopener noreferrer"
-          title={`Chat Zalo ${SHOP_PHONE_DISPLAY}`}
-          aria-label={`Chat Zalo ${SHOP_PHONE_DISPLAY}`}
+          title={`Chat Zalo ${settings.phoneDisplay}`}
+          aria-label={`Chat Zalo ${settings.phoneDisplay}`}
           className="group relative flex h-10 w-10 items-center justify-center rounded-full bg-[#0068FF] text-white shadow-lg hover:scale-105 hover:bg-[#0054CC] transition"
         >
           <span className="pointer-events-none absolute right-12 whitespace-nowrap rounded-lg bg-[#141619] px-2.5 py-1 text-[11px] font-bold text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100">
-            Chat Zalo {SHOP_PHONE_DISPLAY}
+            Chat Zalo {settings.phoneDisplay}
           </span>
           <span className="text-[11px] font-extrabold tracking-tight">Zalo</span>
         </a>
 
         <a
-          href={SHOP_FACEBOOK_URL}
+          href={settings.facebookUrl}
           target="_blank"
           rel="noopener noreferrer"
           title="Nhắn Facebook Page"
@@ -80,12 +76,12 @@ export function FloatingContact() {
         )}
       </div>
 
-      {/* Mobile Fixed Thumb-Zone Bottom Bar (zero overlap over page content) */}
+      {/* Mobile Fixed Thumb-Zone Bottom Bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 md:hidden border-t border-white/15 bg-[#141619]/95 px-3 py-2 backdrop-blur-md shadow-[0_-4px_20px_rgba(0,0,0,0.22)]">
         <div className="mx-auto grid max-w-md grid-cols-3 gap-2">
           <a
-            href={SHOP_PHONE_HREF}
-            aria-label={`Gọi ngay ${SHOP_PHONE_DISPLAY}`}
+            href={phoneHref}
+            aria-label={`Gọi ngay ${settings.phoneDisplay}`}
             className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] px-2 text-xs font-extrabold text-white active:scale-[0.98] transition"
           >
             <Phone className="h-4 w-4 shrink-0" />
@@ -93,10 +89,10 @@ export function FloatingContact() {
           </a>
 
           <a
-            href={SHOP_ZALO_HREF}
+            href={settings.zaloUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Chat Zalo ${SHOP_PHONE_DISPLAY}`}
+            aria-label={`Chat Zalo ${settings.phoneDisplay}`}
             className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#0068FF] px-2 text-xs font-extrabold text-white active:scale-[0.98] transition"
           >
             <MessageCircle className="h-4 w-4 shrink-0" />
@@ -104,7 +100,7 @@ export function FloatingContact() {
           </a>
 
           <a
-            href={SHOP_FACEBOOK_URL}
+            href={settings.facebookUrl}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Nhắn Facebook Page"

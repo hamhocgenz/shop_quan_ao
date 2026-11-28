@@ -26,6 +26,12 @@ import {
   Menu,
   FolderTree,
   Ruler,
+  LayoutTemplate,
+  Save,
+  RotateCcw,
+  ChevronUp,
+  ChevronDown,
+  Phone,
 } from 'lucide-react';
 import {
   bulkDeleteProductsApi,
@@ -38,6 +44,7 @@ import {
   fetchAuthMeApi,
   fetchCategories,
   fetchProducts,
+  fetchSiteSettingsApi,
   importProductsApi,
   loginAdminApi,
   logoutAdminApi,
@@ -46,15 +53,19 @@ import {
   UnauthorizedError,
   updateCategoryApi,
   updateProductApi,
+  updateSiteSettingsApi,
   uploadImageApi,
   type ProductPayload,
 } from '../lib/api';
 import { formatVND } from '../lib/format';
 import {
   CATEGORY_GROUPS,
+  DEFAULT_SITE_SETTINGS,
+  formatPhoneDisplay,
   LETTER_SIZES,
   PANTS_NUMBER_SIZES,
   PRESET_CATEGORY_BANNERS,
+  sanitizePhoneDigits,
   SHOE_NUMBER_SIZES,
   SHOP_BRAND_TITLE,
 } from '../config/shop';
@@ -62,15 +73,19 @@ import type {
   AdminStats,
   CategoryInfo,
   CategoryPayload,
+  HeroSlide,
   Product,
   ProductColor,
+  SectionBanner,
+  SiteSettings,
   SizeType,
 } from '../types/product';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import { useToast } from '../components/ToastProvider';
 import { BrandLogo } from '../components/BrandLogo';
 import { SeoHead } from '../components/SeoHead';
 
-type AdminTab = 'products' | 'categories' | 'analytics' | 'backup';
+type AdminTab = 'products' | 'categories' | 'appearance' | 'analytics' | 'backup';
 
 function buildEmptyProductForm(defaultCategory: string): ProductPayload {
   return {
@@ -123,6 +138,7 @@ function formatSessionExpiry(iso?: string | null): string {
 
 export function AdminPage() {
   const { showToast } = useToast();
+  const { settings: globalSettings, setSettings: setGlobalSettings, refreshSettings } = useSiteSettings();
 
   // Auth State
   const [authChecked, setAuthChecked] = useState(false);
@@ -190,6 +206,11 @@ export function AdminPage() {
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
 
+  // Site Appearance & Contact Settings State
+  const [siteForm, setSiteForm] = useState<SiteSettings>(globalSettings);
+  const [siteSaving, setSiteSaving] = useState(false);
+  const [siteUploadingKey, setSiteUploadingKey] = useState<string | null>(null);
+
   useEffect(() => {
     fetchAuthMeApi()
       .then((res) => {
@@ -217,7 +238,7 @@ export function AdminPage() {
     if (!adminUser) return;
     setLoading(true);
     try {
-      const [prods, cats, st] = await Promise.all([
+      const [prods, cats, st, liveSettings] = await Promise.all([
         fetchProducts({
           includeHidden: 'true',
           search: search.trim() || undefined,
@@ -226,10 +247,15 @@ export function AdminPage() {
         }),
         fetchCategories(),
         fetchAdminStats(),
+        fetchSiteSettingsApi().catch(() => null),
       ]);
       setProducts(prods);
       setCategories(cats);
       setStats(st);
+      if (liveSettings) {
+        setGlobalSettings(liveSettings);
+        setSiteForm(liveSettings);
+      }
       setSelectedIds((prev) => prev.filter((id) => prods.some((p) => p.id === id)));
     } catch (err) {
       if (err instanceof UnauthorizedError) {
@@ -240,7 +266,7 @@ export function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [adminUser, search, filterCategory, filterTag, handleUnauthorized, showToast]);
+  }, [adminUser, search, filterCategory, filterTag, handleUnauthorized, setGlobalSettings, showToast]);
 
   useEffect(() => {
     if (adminUser) {
@@ -698,9 +724,13 @@ export function AdminPage() {
       if (!Array.isArray(list) || list.length === 0) {
         throw new Error('Tệp sao lưu không chứa danh sách sản phẩm hợp lệ');
       }
-      const res = await importProductsApi(list, catsList);
+      const res = await importProductsApi(
+        list,
+        catsList,
+        parsed?.settings as SiteSettings | undefined
+      );
       showToast(`Đã khôi phục ${res.imported} sản phẩm vào SQLite!`);
-      await loadData();
+      await Promise.all([loadData(), refreshSettings()]);
     } catch (err) {
       if (err instanceof UnauthorizedError) handleUnauthorized();
       else showToast(err instanceof Error ? err.message : 'Khôi phục thất bại', 'error');
@@ -708,6 +738,116 @@ export function AdminPage() {
       setImporting(false);
       e.target.value = '';
     }
+  };
+
+  // --- Site Appearance & Contact Settings Handlers ---
+  const handleAutoFormatPhone = () => {
+    const digits = sanitizePhoneDigits(siteForm.phone);
+    setSiteForm((prev) => ({
+      ...prev,
+      phone: digits,
+      phoneDisplay: formatPhoneDisplay(digits),
+      zaloUrl: `https://zalo.me/${digits}`,
+    }));
+    showToast('Đã tự động điền định dạng hiển thị & link Zalo theo SĐT!');
+  };
+
+  const handleUploadSiteImage = async (
+    targetKey: string,
+    onDone: (url: string) => void,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSiteUploadingKey(targetKey);
+    try {
+      const url = await uploadImageApi(file);
+      onDone(url);
+      showToast('Đã tải ảnh banner lên SQLite!');
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      else showToast(err instanceof Error ? err.message : 'Tải ảnh thất bại', 'error');
+    } finally {
+      setSiteUploadingKey(null);
+      e.target.value = '';
+    }
+  };
+
+  const updateHeroSlide = (idx: number, patch: Partial<HeroSlide>) => {
+    setSiteForm((prev) => ({
+      ...prev,
+      heroSlides: prev.heroSlides.map((s, i) => (i === idx ? { ...s, ...patch } : s)),
+    }));
+  };
+
+  const addHeroSlide = () => {
+    setSiteForm((prev) => ({
+      ...prev,
+      heroSlides: [
+        ...prev.heroSlides,
+        {
+          id: `slide-${Date.now()}`,
+          eyebrow: 'BĂNG ANH STORE · NEW COLLECTION',
+          title: 'BỘ SƯU TẬP MỚI',
+          subtitle: 'Thiết kế tinh tế, phom dáng chuẩn người Việt',
+          ctaLabel: 'XEM NGAY',
+          ctaTo: '/collections/all',
+          image: '/images/banners/hero-office.png',
+        },
+      ],
+    }));
+  };
+
+  const moveHeroSlide = (idx: number, dir: -1 | 1) => {
+    setSiteForm((prev) => {
+      const nextIdx = idx + dir;
+      if (nextIdx < 0 || nextIdx >= prev.heroSlides.length) return prev;
+      const arr = [...prev.heroSlides];
+      const [item] = arr.splice(idx, 1);
+      arr.splice(nextIdx, 0, item);
+      return { ...prev, heroSlides: arr };
+    });
+  };
+
+  const removeHeroSlide = (idx: number) => {
+    if (siteForm.heroSlides.length <= 1) {
+      showToast('Cần giữ lại ít nhất 1 slide đầu trang', 'error');
+      return;
+    }
+    setSiteForm((prev) => ({
+      ...prev,
+      heroSlides: prev.heroSlides.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const updateSectionBannerField = (
+    key: 'outerwearBanner' | 'poloBanner',
+    patch: Partial<SectionBanner>
+  ) => {
+    setSiteForm((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], ...patch },
+    }));
+  };
+
+  const handleSaveSiteSettings = async () => {
+    setSiteSaving(true);
+    try {
+      const saved = await updateSiteSettingsApi(siteForm);
+      setSiteForm(saved);
+      setGlobalSettings(saved);
+      showToast('Đã lưu giao diện & hotline — Hiển thị ngay trên website!');
+    } catch (err) {
+      if (err instanceof UnauthorizedError) handleUnauthorized();
+      else showToast(err instanceof Error ? err.message : 'Lưu cấu hình thất bại', 'error');
+    } finally {
+      setSiteSaving(false);
+    }
+  };
+
+  const handleResetDefaultSiteSettings = () => {
+    setSiteForm(DEFAULT_SITE_SETTINGS);
+    showToast('Đã nạp lại mẫu mặc định — Bấm "Lưu giao diện & liên hệ" để áp dụng');
   };
 
   if (!authChecked) {
@@ -874,6 +1014,22 @@ export function AdminPage() {
           <button
             type="button"
             onClick={() => {
+              setActiveTab('appearance');
+              setMobileNavOpen(false);
+            }}
+            className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer ${
+              activeTab === 'appearance'
+                ? 'bg-[#C8963E] text-[#141619]'
+                : 'text-white/75 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <LayoutTemplate className="h-4 w-4" />
+            <span>Giao diện & Liên hệ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               setActiveTab('analytics');
               setMobileNavOpen(false);
             }}
@@ -969,9 +1125,11 @@ export function AdminPage() {
                   ? 'Quản lý sản phẩm'
                   : activeTab === 'categories'
                     ? 'Quản lý danh mục'
-                    : activeTab === 'analytics'
-                      ? 'Thống kê & Tồn kho'
-                      : 'Sao lưu SQLite & Hệ thống'}
+                    : activeTab === 'appearance'
+                      ? 'Giao diện & Liên hệ'
+                      : activeTab === 'analytics'
+                        ? 'Thống kê & Tồn kho'
+                        : 'Sao lưu SQLite & Hệ thống'}
               </h1>
               <p className="hidden sm:block text-xs text-[#6B7280]">
                 {stats.dbEngine || 'SQLite'} · {stats.total} sản phẩm · {categories.length} danh mục
@@ -980,7 +1138,17 @@ export function AdminPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {activeTab === 'categories' ? (
+            {activeTab === 'appearance' ? (
+              <button
+                type="button"
+                disabled={siteSaving}
+                onClick={handleSaveSiteSettings}
+                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#16A34A] px-3.5 sm:px-4 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#15803D] disabled:opacity-60 transition cursor-pointer"
+              >
+                <Save className="h-4 w-4 shrink-0" />
+                <span>{siteSaving ? 'Đang lưu...' : 'Lưu thay đổi'}</span>
+              </button>
+            ) : activeTab === 'categories' ? (
               <button
                 type="button"
                 onClick={openAddCategoryModal}
@@ -1636,6 +1804,447 @@ export function AdminPage() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'appearance' && (
+            <div className="space-y-6">
+              {/* 1. Hotline, Zalo, Facebook & Marquee Announcements */}
+              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16A34A]/10 text-[#16A34A]">
+                      <Phone className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-bold text-[#111827]">
+                        Hotline, Zalo, Facebook & Thông báo đầu trang
+                      </h2>
+                      <p className="text-xs text-[#6B7280]">
+                        Thay đổi sẽ tự động cập nhật đồng bộ toàn bộ Header, Hero, Trang sản phẩm, Thanh đáy Mobile và Footer.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAutoFormatPhone}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 self-start sm:self-auto rounded-lg border border-[#141619] px-3 text-xs font-bold text-[#111827] hover:bg-[#141619] hover:text-white transition cursor-pointer"
+                  >
+                    Tự điền Zalo & dấu chấm theo SĐT
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-[#374151]">
+                      Số điện thoại Hotline (chỉ số, dùng để bấm gọi) *
+                    </label>
+                    <input
+                      type="text"
+                      value={siteForm.phone}
+                      onChange={(e) => setSiteForm({ ...siteForm, phone: e.target.value })}
+                      placeholder="VD: 0359748769"
+                      className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm focus:border-[#141619] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-[#374151]">
+                      Số Hotline hiển thị trên web
+                    </label>
+                    <input
+                      type="text"
+                      value={siteForm.phoneDisplay}
+                      onChange={(e) => setSiteForm({ ...siteForm, phoneDisplay: e.target.value })}
+                      placeholder="VD: 0359.748.769"
+                      className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm focus:border-[#141619] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-[#374151]">
+                      Link Chat Zalo
+                    </label>
+                    <input
+                      type="text"
+                      value={siteForm.zaloUrl}
+                      onChange={(e) => setSiteForm({ ...siteForm, zaloUrl: e.target.value })}
+                      placeholder="https://zalo.me/0359748769"
+                      className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm focus:border-[#141619] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-[#374151]">
+                      Link Facebook Page
+                    </label>
+                    <input
+                      type="text"
+                      value={siteForm.facebookUrl}
+                      onChange={(e) => setSiteForm({ ...siteForm, facebookUrl: e.target.value })}
+                      placeholder="https://www.facebook.com/..."
+                      className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm focus:border-[#141619] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 pt-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-[#374151]">
+                      Các dòng chữ chạy trên thanh đầu trang ({siteForm.announcements.length})
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSiteForm((prev) => ({
+                          ...prev,
+                          announcements: [...prev.announcements, '✨ Băng Anh Store — Tư vấn tận tâm'],
+                        }))
+                      }
+                      className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-xs font-bold text-[#B4392F] hover:underline cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5 shrink-0" />
+                      <span>Thêm dòng</span>
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {siteForm.announcements.map((line, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={line}
+                          onChange={(e) =>
+                            setSiteForm((prev) => ({
+                              ...prev,
+                              announcements: prev.announcements.map((a, i) =>
+                                i === idx ? e.target.value : a
+                              ),
+                            }))
+                          }
+                          className="h-9 flex-1 rounded-lg border border-[#E5E7EB] px-3 text-xs sm:text-sm focus:border-[#141619] focus:outline-none"
+                        />
+                        {siteForm.announcements.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSiteForm((prev) => ({
+                                ...prev,
+                                announcements: prev.announcements.filter((_, i) => i !== idx),
+                              }))
+                            }
+                            aria-label="Xóa dòng thông báo"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#B4392F] hover:bg-[#B4392F] hover:text-white cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {/* 2. Hero Slider */}
+              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
+                  <div>
+                    <h2 className="text-base font-bold text-[#111827]">
+                      Banner Slider đầu trang chủ ({siteForm.heroSlides.length} slide)
+                    </h2>
+                    <p className="text-xs text-[#6B7280]">
+                      Chỉnh sửa hình nền, dòng chữ, nút bấm hoặc thêm bớt slide trình chiếu trang chủ.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addHeroSlide}
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start sm:self-auto rounded-xl bg-[#141619] px-4 text-xs font-bold text-white hover:bg-[#B4392F] transition cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Thêm slide mới</span>
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  {siteForm.heroSlides.map((slide, idx) => (
+                    <div
+                      key={`${slide.id}-${idx}`}
+                      className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#141619] text-[#E4B65E]">
+                            {idx + 1}
+                          </span>
+                          Slide #{idx + 1}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveHeroSlide(idx, -1)}
+                            title="Đưa lên trước"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#374151] disabled:opacity-40 cursor-pointer"
+                          >
+                            <ChevronUp className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === siteForm.heroSlides.length - 1}
+                            onClick={() => moveHeroSlide(idx, 1)}
+                            title="Đưa xuống sau"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#374151] disabled:opacity-40 cursor-pointer"
+                          >
+                            <ChevronDown className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeHeroSlide(idx)}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 text-xs font-bold text-[#B4392F] hover:bg-[#B4392F] hover:text-white cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Xóa</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div className="lg:col-span-4 space-y-2">
+                          <div className="aspect-[16/9] overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#141619]">
+                            <img
+                              src={resolveMediaUrl(slide.image)}
+                              alt={slide.title}
+                              className="h-full w-full object-cover object-[center_20%]"
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <label className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#141619] px-3 text-xs font-bold text-white hover:bg-[#B4392F] cursor-pointer">
+                              <Upload className="h-3.5 w-3.5" />
+                              <span>
+                                {siteUploadingKey === `slide-${idx}` ? 'Đang tải...' : 'Tải ảnh'}
+                              </span>
+                              <input
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                onChange={(e) =>
+                                  handleUploadSiteImage(
+                                    `slide-${idx}`,
+                                    (url) => updateHeroSlide(idx, { image: url }),
+                                    e
+                                  )
+                                }
+                                className="hidden"
+                              />
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.image}
+                              onChange={(e) => updateHeroSlide(idx, { image: e.target.value })}
+                              placeholder="Đường dẫn ảnh"
+                              className="h-9 min-w-0 flex-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs focus:border-[#141619] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="mb-1 block text-[11px] font-bold text-[#374151]">
+                              Dòng nhãn vàng nhỏ (Eyebrow)
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.eyebrow}
+                              onChange={(e) => updateHeroSlide(idx, { eyebrow: e.target.value })}
+                              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs focus:border-[#141619] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-bold text-[#374151]">
+                              Tiêu đề lớn (Heading) *
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.title}
+                              onChange={(e) => updateHeroSlide(idx, { title: e.target.value })}
+                              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-semibold focus:border-[#141619] focus:outline-none"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="mb-1 block text-[11px] font-bold text-[#374151]">
+                              Mô tả ngắn (Subtitle)
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.subtitle}
+                              onChange={(e) => updateHeroSlide(idx, { subtitle: e.target.value })}
+                              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs focus:border-[#141619] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-bold text-[#374151]">
+                              Chữ trên nút bấm (CTA)
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.ctaLabel}
+                              onChange={(e) => updateHeroSlide(idx, { ctaLabel: e.target.value })}
+                              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs focus:border-[#141619] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-bold text-[#374151]">
+                              Đường dẫn khi bấm nút
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.ctaTo}
+                              onChange={(e) => updateHeroSlide(idx, { ctaTo: e.target.value })}
+                              placeholder="/collections/ao-khoac"
+                              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs focus:border-[#141619] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* 3. Section Banners (Outerwear & Polo) */}
+              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+                <div className="border-b border-[#F3F4F6] pb-4">
+                  <h2 className="text-base font-bold text-[#111827]">
+                    Banner Bộ sưu tập trên Trang chủ
+                  </h2>
+                  <p className="text-xs text-[#6B7280]">
+                    Tùy chỉnh 2 banner ngang lớn của khối Áo Khoác và khối Polo & Sơ Mi ngay trên trang chủ.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  {(
+                    [
+                      { key: 'outerwearBanner', label: 'Banner Bộ sưu tập #1 (Áo khoác)' },
+                      { key: 'poloBanner', label: 'Banner Bộ sưu tập #2 (Polo & Sơ mi)' },
+                    ] as const
+                  ).map(({ key, label }) => {
+                    const banner = siteForm[key];
+                    return (
+                      <div
+                        key={key}
+                        className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3.5"
+                      >
+                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                          {label}
+                        </h3>
+                        <div className="aspect-[16/7] overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#141619]">
+                          <img
+                            src={resolveMediaUrl(banner.image)}
+                            alt={banner.title}
+                            className="h-full w-full object-cover object-[center_20%]"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#141619] px-3 text-xs font-bold text-white hover:bg-[#B4392F] cursor-pointer">
+                            <Upload className="h-3.5 w-3.5" />
+                            <span>{siteUploadingKey === key ? 'Đang tải...' : 'Tải ảnh'}</span>
+                            <input
+                              type="file"
+                              accept=".jpg,.jpeg,.png,.webp"
+                              onChange={(e) =>
+                                handleUploadSiteImage(
+                                  key,
+                                  (url) => updateSectionBannerField(key, { image: url }),
+                                  e
+                                )
+                              }
+                              className="hidden"
+                            />
+                          </label>
+                          <input
+                            type="text"
+                            value={banner.image}
+                            onChange={(e) => updateSectionBannerField(key, { image: e.target.value })}
+                            placeholder="Đường dẫn ảnh banner"
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs focus:border-[#141619] focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="mb-1 block text-[11px] font-bold text-[#374151]">
+                              Nhãn nhỏ (Eyebrow)
+                            </label>
+                            <input
+                              type="text"
+                              value={banner.eyebrow}
+                              onChange={(e) =>
+                                updateSectionBannerField(key, { eyebrow: e.target.value })
+                              }
+                              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-bold text-[#374151]">
+                              Đường dẫn khi bấm
+                            </label>
+                            <input
+                              type="text"
+                              value={banner.to}
+                              onChange={(e) => updateSectionBannerField(key, { to: e.target.value })}
+                              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="mb-1 block text-[11px] font-bold text-[#374151]">
+                              Tiêu đề banner
+                            </label>
+                            <input
+                              type="text"
+                              value={banner.title}
+                              onChange={(e) =>
+                                updateSectionBannerField(key, { title: e.target.value })
+                              }
+                              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-semibold"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="mb-1 block text-[11px] font-bold text-[#374151]">
+                              Mô tả ngắn
+                            </label>
+                            <input
+                              type="text"
+                              value={banner.subtitle}
+                              onChange={(e) =>
+                                updateSectionBannerField(key, { subtitle: e.target.value })
+                              }
+                              className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Save / Reset Bar */}
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={handleResetDefaultSiteSettings}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] px-4 text-xs sm:text-sm font-bold text-[#374151] hover:bg-[#F3F4F6] transition cursor-pointer"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>Khôi phục mặc định</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={siteSaving}
+                  onClick={handleSaveSiteSettings}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-6 text-xs sm:text-sm font-bold text-white hover:bg-[#15803D] disabled:opacity-60 transition cursor-pointer"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>{siteSaving ? 'Đang lưu...' : 'Lưu giao diện & liên hệ'}</span>
+                </button>
               </div>
             </div>
           )}

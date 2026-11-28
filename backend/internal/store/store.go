@@ -122,6 +122,12 @@ func (s *Store) migrateAndSeed() error {
 		data BLOB NOT NULL,
 		size_bytes INTEGER NOT NULL,
 		created_at TEXT NOT NULL
+	);
+
+	CREATE TABLE IF NOT EXISTS site_settings (
+		key TEXT PRIMARY KEY,
+		value_json TEXT NOT NULL,
+		updated_at TEXT NOT NULL
 	);`
 	if _, err := s.db.Exec(schema); err != nil {
 		return err
@@ -163,6 +169,21 @@ func (s *Store) migrateAndSeed() error {
 	} else {
 		// Ensure existing quan-au and quan-kaki seed rows keep number sizeType if still default letter with numeric sizes
 		_, _ = s.db.Exec(`UPDATE products SET size_type = 'number' WHERE id IN ('prod-eqat002', 'prod-eqkk019') AND sizes_json LIKE '%"30"%'`)
+	}
+
+	var settingsCount int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM site_settings WHERE key = 'main'`).Scan(&settingsCount); err != nil {
+		return err
+	}
+	if settingsCount == 0 {
+		def := DefaultSiteSettings()
+		raw, _ := json.Marshal(def)
+		if _, err := s.db.Exec(
+			`INSERT INTO site_settings (key, value_json, updated_at) VALUES ('main', ?, ?)`,
+			string(raw), def.UpdatedAt,
+		); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -820,22 +841,253 @@ func (s *Store) GetMedia(id string) (model.MediaRecord, bool, error) {
 	return rec, true, nil
 }
 
-func (s *Store) ExportAll() ([]model.Product, []model.Category, error) {
+func DefaultSiteSettings() model.SiteSettings {
+	now := time.Now().UTC().Format(time.RFC3339)
+	return model.SiteSettings{
+		Phone:        "0359748769",
+		PhoneDisplay: "0359.748.769",
+		ZaloUrl:      "https://zalo.me/0359748769",
+		FacebookUrl:  "https://www.facebook.com/profile.php?id=61596942994015&mibextid=wwXIfr&rdid=cFMUjpMUEFWBwRaE&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1FcHSKDmU9%2F%3Fmibextid%3DwwXIfr#",
+		Announcements: []string{
+			"✨ BĂNG ANH STORE — Thời trang nam hiện đại, phom dáng chuẩn người Việt",
+			"📞 Tư vấn chọn size & đặt hàng trực tiếp: 0359.748.769",
+			"💬 Nhắn tin Facebook Page Băng Anh Store để được hỗ trợ nhanh nhất",
+			"🔄 Hỗ trợ đổi size trong 30 ngày — Kiểm tra hàng kỹ trước khi nhận",
+		},
+		HeroSlides: []model.HeroSlide{
+			{
+				ID:       "slide-office",
+				Eyebrow:  "BĂNG ANH STORE · AUTUMN / WINTER",
+				Title:    "MODERN OFFICE ESSENTIALS",
+				Subtitle: "Phom dáng hiện đại, chất liệu chống nhăn cao cấp dành cho quý ông công sở",
+				CtaLabel: "KHÁM PHÁ BỘ SƯU TẬP",
+				CtaTo:    "/collections/ao-so-mi",
+				Image:    "/images/banners/hero-office.png",
+			},
+			{
+				ID:       "slide-jacket",
+				Eyebrow:  "BĂNG ANH STORE · OUTERWEAR",
+				Title:    "CHINH PHỤC MỌI THỜI TIẾT",
+				Subtitle: "Áo khoác gió 2 lớp trượt nước, cản gió vượt trội cho ngày dài năng động",
+				CtaLabel: "XEM ÁO KHOÁC NGAY",
+				CtaTo:    "/collections/ao-khoac",
+				Image:    "/images/banners/hero-jacket.png",
+			},
+			{
+				ID:       "slide-polo",
+				Eyebrow:  "BĂNG ANH STORE · SMART CASUAL",
+				Title:    "SMART POLO & EVERYDAY FIT",
+				Subtitle: "Thoáng khí tự nhiên, giữ cổ áo chuẩn mực từ công sở đến cuối tuần",
+				CtaLabel: "XEM BỘ SƯU TẬP POLO",
+				CtaTo:    "/collections/ao-polo",
+				Image:    "/images/banners/hero-polo.png",
+			},
+		},
+		OuterwearBanner: model.SectionBanner{
+			Eyebrow:  "OUTERWEAR COLLECTION",
+			Title:    "ÁO KHOÁC THU ĐÔNG",
+			Subtitle: "Áo gió 2 lớp cản gió, Da lộn Velora, Áo phao giữ nhiệt nhẹ tênh",
+			To:       "/collections/ao-khoac",
+			Image:    "/images/banners/banner-outerwear.png",
+		},
+		PoloBanner: model.SectionBanner{
+			Eyebrow:  "SMART CASUAL & OFFICE",
+			Title:    "POLO & SƠ MI LỊCH LÃM",
+			Subtitle: "Thoáng khí tự nhiên & Sợi tre Bamboo Silk chống nhăn suốt 8 giờ làm việc",
+			To:       "/collections/ao-polo",
+			Image:    "/images/banners/banner-polo.png",
+		},
+		UpdatedAt: now,
+	}
+}
+
+func digitsOnly(raw string) string {
+	var b strings.Builder
+	for _, r := range raw {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func formatPhoneDots(digits string) string {
+	if len(digits) == 10 {
+		return digits[:4] + "." + digits[4:7] + "." + digits[7:]
+	}
+	if len(digits) == 11 {
+		return digits[:4] + "." + digits[4:7] + "." + digits[7:]
+	}
+	return digits
+}
+
+func normalizeSectionBanner(in model.SectionBanner, fallback model.SectionBanner) model.SectionBanner {
+	out := model.SectionBanner{
+		Eyebrow:  strings.TrimSpace(in.Eyebrow),
+		Title:    strings.TrimSpace(in.Title),
+		Subtitle: strings.TrimSpace(in.Subtitle),
+		To:       strings.TrimSpace(in.To),
+		Image:    strings.TrimSpace(in.Image),
+	}
+	if out.Eyebrow == "" {
+		out.Eyebrow = fallback.Eyebrow
+	}
+	if out.Title == "" {
+		out.Title = fallback.Title
+	}
+	if out.Subtitle == "" {
+		out.Subtitle = fallback.Subtitle
+	}
+	if out.To == "" {
+		out.To = fallback.To
+	}
+	if out.Image == "" {
+		out.Image = fallback.Image
+	}
+	return out
+}
+
+func normalizeSiteSettings(in model.SiteSettings) model.SiteSettings {
+	def := DefaultSiteSettings()
+
+	phoneDigits := digitsOnly(in.Phone)
+	if phoneDigits == "" {
+		phoneDigits = digitsOnly(in.PhoneDisplay)
+	}
+	if phoneDigits == "" {
+		phoneDigits = def.Phone
+	}
+
+	phoneDisplay := strings.TrimSpace(in.PhoneDisplay)
+	if phoneDisplay == "" {
+		phoneDisplay = formatPhoneDots(phoneDigits)
+	}
+
+	zaloUrl := strings.TrimSpace(in.ZaloUrl)
+	if zaloUrl == "" {
+		zaloUrl = "https://zalo.me/" + phoneDigits
+	}
+
+	facebookUrl := strings.TrimSpace(in.FacebookUrl)
+	if facebookUrl == "" {
+		facebookUrl = def.FacebookUrl
+	}
+
+	announcements := make([]string, 0, len(in.Announcements))
+	for _, line := range in.Announcements {
+		if trimmed := strings.TrimSpace(line); trimmed != "" {
+			announcements = append(announcements, trimmed)
+		}
+	}
+	if len(announcements) == 0 {
+		announcements = def.Announcements
+	}
+
+	slides := make([]model.HeroSlide, 0, len(in.HeroSlides))
+	for idx, s := range in.HeroSlides {
+		title := strings.TrimSpace(s.Title)
+		image := strings.TrimSpace(s.Image)
+		if title == "" && image == "" {
+			continue
+		}
+		id := strings.TrimSpace(s.ID)
+		if id == "" {
+			id = fmt.Sprintf("slide-%d", idx+1)
+		}
+		if image == "" {
+			image = "/images/banners/hero-office.png"
+		}
+		ctaLabel := strings.TrimSpace(s.CtaLabel)
+		if ctaLabel == "" {
+			ctaLabel = "XEM NGAY"
+		}
+		ctaTo := strings.TrimSpace(s.CtaTo)
+		if ctaTo == "" {
+			ctaTo = "/collections/all"
+		}
+		slides = append(slides, model.HeroSlide{
+			ID:       id,
+			Eyebrow:  strings.TrimSpace(s.Eyebrow),
+			Title:    title,
+			Subtitle: strings.TrimSpace(s.Subtitle),
+			CtaLabel: ctaLabel,
+			CtaTo:    ctaTo,
+			Image:    image,
+		})
+	}
+	if len(slides) == 0 {
+		slides = def.HeroSlides
+	}
+
+	return model.SiteSettings{
+		Phone:           phoneDigits,
+		PhoneDisplay:    phoneDisplay,
+		ZaloUrl:         zaloUrl,
+		FacebookUrl:     facebookUrl,
+		Announcements:   announcements,
+		HeroSlides:      slides,
+		OuterwearBanner: normalizeSectionBanner(in.OuterwearBanner, def.OuterwearBanner),
+		PoloBanner:      normalizeSectionBanner(in.PoloBanner, def.PoloBanner),
+		UpdatedAt:       time.Now().UTC().Format(time.RFC3339),
+	}
+}
+
+func (s *Store) loadSiteSettingsLocked() model.SiteSettings {
+	var raw string
+	err := s.db.QueryRow(`SELECT value_json FROM site_settings WHERE key = 'main' LIMIT 1`).Scan(&raw)
+	if err != nil || strings.TrimSpace(raw) == "" {
+		return DefaultSiteSettings()
+	}
+	var parsed model.SiteSettings
+	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+		return DefaultSiteSettings()
+	}
+	return normalizeSiteSettings(parsed)
+}
+
+func (s *Store) GetSiteSettings() model.SiteSettings {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.loadSiteSettingsLocked()
+}
+
+func (s *Store) UpdateSiteSettings(in model.SiteSettings) (model.SiteSettings, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	normalized := normalizeSiteSettings(in)
+	raw, err := json.Marshal(normalized)
+	if err != nil {
+		return model.SiteSettings{}, err
+	}
+	_, err = s.db.Exec(
+		`INSERT INTO site_settings (key, value_json, updated_at) VALUES ('main', ?, ?)
+		 ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+		string(raw), normalized.UpdatedAt,
+	)
+	if err != nil {
+		return model.SiteSettings{}, err
+	}
+	return normalized, nil
+}
+
+func (s *Store) ExportAll() ([]model.Product, []model.Category, model.SiteSettings, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	all, err := s.loadAllLocked()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, model.SiteSettings{}, err
 	}
 	cats, err := s.loadCategoriesLocked()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, model.SiteSettings{}, err
 	}
+	settings := s.loadSiteSettingsLocked()
 	sort.SliceStable(all, func(i, j int) bool { return all[i].CreatedAt > all[j].CreatedAt })
-	return all, cats, nil
+	return all, cats, settings, nil
 }
 
-func (s *Store) ImportAll(products []model.Product, categories []model.Category) (int, error) {
+func (s *Store) ImportAll(products []model.Product, categories []model.Category, settings *model.SiteSettings) (int, error) {
 	if len(products) == 0 {
 		return 0, errors.New("Danh sách sản phẩm sao lưu trống")
 	}
@@ -935,6 +1187,17 @@ func (s *Store) ImportAll(products []model.Product, categories []model.Category)
 
 	if imported == 0 {
 		return 0, errors.New("Không có sản phẩm hợp lệ trong tệp sao lưu")
+	}
+	if settings != nil {
+		normalized := normalizeSiteSettings(*settings)
+		raw, _ := json.Marshal(normalized)
+		if _, err := tx.Exec(
+			`INSERT INTO site_settings (key, value_json, updated_at) VALUES ('main', ?, ?)
+			 ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+			string(raw), normalized.UpdatedAt,
+		); err != nil {
+			return 0, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return 0, err

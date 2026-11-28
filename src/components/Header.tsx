@@ -10,15 +10,8 @@ import {
   ArrowRight,
   ExternalLink,
 } from 'lucide-react';
-import {
-  ANNOUNCEMENTS,
-  MEGA_MENU_AO,
-  MEGA_MENU_QUAN,
-  SHOP_FACEBOOK_URL,
-  SHOP_PHONE_DISPLAY,
-  SHOP_PHONE_HREF,
-  SHOP_ZALO_HREF,
-} from '../config/shop';
+import { MEGA_MENU_AO, MEGA_MENU_QUAN } from '../config/shop';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import { fetchCategories, fetchProducts, resolveMediaUrl } from '../lib/api';
 import { FALLBACK_CATEGORIES } from '../data/fallbackCatalog';
 import { formatVND } from '../lib/format';
@@ -33,6 +26,7 @@ const DEFAULT_IMG_MAP: Record<string, string> = {
 
 export function Header() {
   const navigate = useNavigate();
+  const { settings, phoneHref } = useSiteSettings();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeMega, setActiveMega] = useState<'ao' | 'quan' | 'phukien' | null>(null);
   const [categories, setCategories] = useState<CategoryInfo[]>(FALLBACK_CATEGORIES);
@@ -115,7 +109,7 @@ export function Header() {
         <div className="h-8 sm:h-9 overflow-hidden bg-[#141619] border-b border-white/10 text-[11px] sm:text-[12px] font-medium text-[#E4B65E]">
           <div className="flex h-full items-center">
             <div className="animate-banganh-marquee flex items-center whitespace-nowrap">
-              {[...ANNOUNCEMENTS, ...ANNOUNCEMENTS, ...ANNOUNCEMENTS].map((item, idx) => (
+              {[...settings.announcements, ...settings.announcements, ...settings.announcements].map((item, idx) => (
                 <span key={idx} className="inline-flex items-center px-5 sm:px-6">
                   <span>{item}</span>
                   <span className="ml-5 sm:ml-6 text-white/30">•</span>
@@ -213,26 +207,26 @@ export function Header() {
             {/* Right: Direct Contact Only (Call, Chat Zalo, Facebook) */}
             <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
               <a
-                href={SHOP_PHONE_HREF}
-                aria-label={`Gọi ngay ${SHOP_PHONE_DISPLAY}`}
+                href={phoneHref}
+                aria-label={`Gọi ngay ${settings.phoneDisplay}`}
                 className="inline-flex h-10 min-w-[40px] sm:h-9 sm:min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#C8963E]/40 bg-white/5 px-2.5 sm:px-3 text-xs font-semibold text-white hover:border-[#E4B65E] hover:text-[#E4B65E] transition"
               >
                 <Phone className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-[#E4B65E]" />
-                <span className="hidden sm:inline">{SHOP_PHONE_DISPLAY}</span>
+                <span className="hidden sm:inline">{settings.phoneDisplay}</span>
               </a>
 
               <a
-                href={SHOP_ZALO_HREF}
+                href={settings.zaloUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Chat Zalo ${SHOP_PHONE_DISPLAY}`}
+                aria-label={`Chat Zalo ${settings.phoneDisplay}`}
                 className="inline-flex h-10 min-w-[48px] sm:h-9 sm:min-w-0 items-center justify-center gap-1 rounded-lg bg-[#0068FF] px-3 text-xs font-bold text-white hover:bg-[#0054CC] transition"
               >
                 <span>Zalo</span>
               </a>
 
               <a
-                href={SHOP_FACEBOOK_URL}
+                href={settings.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Nhắn Facebook Page"
@@ -332,7 +326,7 @@ export function Header() {
             </Link>
 
             <a
-              href={SHOP_FACEBOOK_URL}
+              href={settings.facebookUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[#1877F2] hover:underline"
@@ -477,22 +471,22 @@ export function Header() {
                   Liên hệ đặt hàng & Tư vấn
                 </p>
                 <a
-                  href={SHOP_PHONE_HREF}
+                  href={phoneHref}
                   className="flex h-11 items-center justify-center gap-2 rounded-lg bg-[#16A34A] px-4 text-sm font-semibold text-white"
                 >
                   <Phone className="h-4 w-4" />
-                  <span>Gọi ngay: {SHOP_PHONE_DISPLAY}</span>
+                  <span>Gọi ngay: {settings.phoneDisplay}</span>
                 </a>
                 <a
-                  href={SHOP_ZALO_HREF}
+                  href={settings.zaloUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex h-11 items-center justify-center gap-2 rounded-lg bg-[#0068FF] px-4 text-sm font-semibold text-white"
                 >
-                  <span>Chat Zalo {SHOP_PHONE_DISPLAY}</span>
+                  <span>Chat Zalo {settings.phoneDisplay}</span>
                 </a>
                 <a
-                  href={SHOP_FACEBOOK_URL}
+                  href={settings.facebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex h-11 items-center justify-center gap-2 rounded-lg bg-[#1877F2] px-4 text-sm font-semibold text-white"
