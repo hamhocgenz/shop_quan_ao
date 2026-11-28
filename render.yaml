@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: banganhstore-api
+    runtime: go
+    plan: free
+    rootDir: backend
+    buildCommand: CGO_ENABLED=0 go build -ldflags="-s -w" -o server ./cmd/server
+    startCommand: ./server
+    healthCheckPath: /api/health
+    envVars:
+      - key: GOTOOLCHAIN
+        value: auto
+      - key: PORT
+        value: "10000"
+      - key: DB_PATH
+        value: ./data/banganh.db
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: CORS_ORIGINS
+        value: https://banganhstore.vercel.app,https://*.vercel.app
+      - key: SITE_URL
+        value: https://banganhstore.vercel.app

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <defs>
+    <radialGradient id="ba-bg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(28 20) rotate(52) scale(68)">
+      <stop offset="0%" stop-color="#262A34"/>
+      <stop offset="55%" stop-color="#14161C"/>
+      <stop offset="100%" stop-color="#0B0D10"/>
+    </radialGradient>
+    <linearGradient id="ba-gold" x1="10" y1="8" x2="70" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCE8B2"/>
+      <stop offset="45%" stop-color="#D6A44B"/>
+      <stop offset="100%" stop-color="#9E6E20"/>
+    </linearGradient>
+    <linearGradient id="ba-gold-soft" x1="12" y1="12" x2="68" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5DC9B" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#C8963E" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#E4B65E" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="ba-pearl" x1="36" y1="22" x2="60" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#F7EFE0"/>
+      <stop offset="100%" stop-color="#EAD6AE"/>
+    </linearGradient>
+  </defs>
+  <rect width="80" height="80" rx="18" fill="url(#ba-bg)"/>
+  <rect x="1" y="1" width="78" height="78" rx="17" stroke="url(#ba-gold)" stroke-opacity="0.28" stroke-width="1.2"/>
+  <path d="M24 7 H56 L73 24 V56 L56 73 H24 L7 56 V24 Z" stroke="url(#ba-gold)" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M26 11.5 H54 L68.5 26 V54 L54 68.5 H26 L11.5 54 V26 Z" stroke="url(#ba-gold-soft)" stroke-width="0.75" stroke-linejoin="round"/>
+  <path d="M40 8.5 L42.4 11.5 L40 14.5 L37.6 11.5 Z" fill="url(#ba-gold)"/>
+  <path d="M40 66.2 L41.8 68.5 L40 70.8 L38.2 68.5 Z" fill="url(#ba-gold)"/>
+  <circle cx="11.5" cy="40" r="1.2" fill="url(#ba-gold)" fill-opacity="0.8"/>
+  <circle cx="68.5" cy="40" r="1.2" fill="url(#ba-gold)" fill-opacity="0.8"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M18.5 23.2 H32.2 C37.8 23.2 40.8 26.0 40.8 30.3 C40.8 34.0 38.5 36.8 34.8 38.0 C39.5 39.1 42.4 42.4 42.4 47.2 C42.4 53.0 38.2 56.8 31.8 56.8 H18.5 V55.2 C20.4 55.0 21.2 54.1 21.2 52.0 V28.0 C21.2 25.9 20.4 25.0 18.5 24.8 Z M25.6 25.4 V37.2 H30.8 C34.5 37.2 36.2 34.8 36.2 31.1 C36.2 27.4 34.2 25.4 30.6 25.4 Z M25.6 39.4 V54.6 H31.4 C35.5 54.6 37.6 51.8 37.6 47.0 C37.6 42.2 35.2 39.4 31.0 39.4 Z" fill="url(#ba-gold)"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M49.6 22.6 H50.8 L60.2 52.8 C60.7 54.4 61.5 55.1 63.0 55.3 V56.8 H53.2 V55.3 C55.0 55.1 55.5 54.3 55.0 52.7 L53.2 46.8 H43.4 L41.5 52.7 C41.0 54.3 41.6 55.1 43.4 55.3 V56.8 H35.8 V55.3 C37.4 55.1 38.2 54.3 38.8 52.6 Z M48.4 29.8 L44.2 44.4 H52.5 Z" fill="url(#ba-pearl)" stroke="#13151A" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke fill"/>
+</svg>

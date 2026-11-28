@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  --bg-dark: #16181c;
+  --bg-dark-sale: #1c1d20;
+  --accent-red: #b4392f;
+  --accent-red-hover: #9c2e25;
+  --accent-gold: #c8963e;
+  --accent-gold-light: #e4b65e;
+  --surface-cream: #f4ecdf;
+  --surface-voucher: #fffbf2;
+  --surface-studio: #edeef0;
+  --ink-primary: #111827;
+  --ink-muted: #6b7280;
+  --border-subtle: #e5e7eb;
+  --fb-blue: #1877f2;
+  --fb-blue-hover: #1464cc;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+}
+
+.font-mono-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Vertically centered select across Chrome/Edge/Safari/Mobile without duplicate chevrons */
+.select-field {
+  line-height: 1.4;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-right: 0.75rem;
+}
+
+@keyframes banganh-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-banganh-marquee {
+  display: flex;
+  width: max-content;
+  animation: banganh-marquee 32s linear infinite;
+}
+
+.animate-banganh-marquee:hover {
+  animation-play-state: paused;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

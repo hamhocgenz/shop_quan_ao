@@ -1,0 +1,11 @@
+node_modules/
+dist/
+bin/
+backend/.env
+backend/data/
+backend/uploads/
+backend/server
+.env
+.env.local
+*.tsbuildinfo
+*.exe

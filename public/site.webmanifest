@@ -1,0 +1,26 @@
+{
+  "name": "Băng Anh Store — Thời Trang Nam Hiện Đại",
+  "short_name": "Băng Anh Store",
+  "description": "Showroom thời trang nam hiện đại, phom dáng chuẩn người Việt. Tư vấn trực tiếp 0359.748.769.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141619",
+  "theme_color": "#141619",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
