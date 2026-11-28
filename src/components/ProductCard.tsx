@@ -19,7 +19,7 @@ export const ProductCard = memo(function ProductCard({
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const activeColor = product.colors[selectedColorIdx];
   const primaryImage = resolveMediaUrl(
-    activeColor?.image || product.images[0] || '/images/products/jacket-navy.png'
+    activeColor?.image || product.images[0] || '/images/products/combo-office.jpg'
   );
   const secondaryImage = resolveMediaUrl(product.images[1] || '');
 

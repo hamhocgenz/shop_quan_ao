@@ -140,36 +140,47 @@ func (s *Store) migrateAndSeed() error {
 		}
 	}
 
-	var catCount int
-	if err := s.db.QueryRow(`SELECT COUNT(*) FROM categories`).Scan(&catCount); err != nil {
+	// One-time initialization of default women's categories ONLY on a fresh DB.
+	// Once initialized, deleting any or all categories in Admin persists permanently.
+	var catInitFlag int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM site_settings WHERE key = 'categories_initialized_v2'`).Scan(&catInitFlag); err != nil {
 		return err
 	}
-	if catCount == 0 {
-		now := time.Now().UTC().Format(time.RFC3339)
-		for _, c := range SeedCategories {
-			if _, err := s.db.Exec(
-				`INSERT INTO categories (slug, name, group_slug, banner, subtitle, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-				c.Slug, c.Name, c.Group, c.Banner, c.Subtitle, c.SortOrder, now,
-			); err != nil {
-				return err
+	if catInitFlag == 0 {
+		var catCount int
+		if err := s.db.QueryRow(`SELECT COUNT(*) FROM categories`).Scan(&catCount); err != nil {
+			return err
+		}
+		if catCount == 0 {
+			now := time.Now().UTC().Format(time.RFC3339)
+			for _, c := range SeedCategories {
+				if _, err := s.db.Exec(
+					`INSERT INTO categories (slug, name, group_slug, banner, subtitle, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+					c.Slug, c.Name, c.Group, c.Banner, c.Subtitle, c.SortOrder, now,
+				); err != nil {
+					return err
+				}
 			}
 		}
+		_, _ = s.db.Exec(
+			`INSERT OR IGNORE INTO site_settings (key, value_json, updated_at) VALUES ('categories_initialized_v2', 'true', ?)`,
+			time.Now().UTC().Format(time.RFC3339),
+		)
 	}
 
-	var prodCount int
-	if err := s.db.QueryRow(`SELECT COUNT(*) FROM products`).Scan(&prodCount); err != nil {
-		return err
-	}
-	if prodCount == 0 {
-		for _, p := range SeedProducts {
-			if err := s.insertProductTx(s.db, p); err != nil {
-				return err
-			}
+	// Clean up any leftover legacy menswear demo products without touching real shop products.
+	if len(LegacySeedProductIDs) > 0 {
+		placeholders := make([]string, len(LegacySeedProductIDs))
+		args := make([]any, len(LegacySeedProductIDs))
+		for i, id := range LegacySeedProductIDs {
+			placeholders[i] = "?"
+			args[i] = id
 		}
-	} else {
-		// Ensure existing quan-au and quan-kaki seed rows keep number sizeType if still default letter with numeric sizes
-		_, _ = s.db.Exec(`UPDATE products SET size_type = 'number' WHERE id IN ('prod-eqat002', 'prod-eqkk019') AND sizes_json LIKE '%"30"%'`)
+		_, _ = s.db.Exec(`DELETE FROM products WHERE id IN (`+strings.Join(placeholders, ",")+`)`, args...)
 	}
+
+	// Upgrade any legacy static .png banner paths on categories to the new .jpg women's fashion assets.
+	_, _ = s.db.Exec(`UPDATE categories SET banner = REPLACE(banner, '.png', '.jpg') WHERE banner LIKE '/images/banners/%.png'`)
 
 	var settingsCount int
 	if err := s.db.QueryRow(`SELECT COUNT(*) FROM site_settings WHERE key = 'main'`).Scan(&settingsCount); err != nil {
@@ -365,7 +376,7 @@ func (s *Store) CreateCategory(in model.CategoryInput) (model.Category, error) {
 	}
 	banner := strings.TrimSpace(in.Banner)
 	if banner == "" {
-		banner = "/images/banners/hero-office.png"
+		banner = "/images/banners/hero-office.jpg"
 	}
 	subtitle := strings.TrimSpace(in.Subtitle)
 	if subtitle == "" {
@@ -506,8 +517,12 @@ func (s *Store) List(f ListFilter) []model.Product {
 
 func matchesFilter(p model.Product, f ListFilter, cats []model.Category) bool {
 	if f.Category != "" && f.Category != "all" && f.Category != "san-pham-moi" {
-		if f.Category == "ao-nam" || f.Category == "quan-nam" {
-			if !inGroup(p.Category, f.Category, cats) {
+		if f.Category == "ao-nu" || f.Category == "vay-dam-group" || f.Category == "quan-nu" || f.Category == "ao-nam" || f.Category == "quan-nam" {
+			grp := f.Category
+			if grp == "vay-dam-group" {
+				grp = "vay-dam"
+			}
+			if !inGroup(p.Category, grp, cats) {
 				return false
 			}
 		} else {
@@ -841,6 +856,10 @@ func (s *Store) GetMedia(id string) (model.MediaRecord, bool, error) {
 	return rec, true, nil
 }
 
+func boolPtr(v bool) *bool {
+	return &v
+}
+
 func DefaultSiteSettings() model.SiteSettings {
 	now := time.Now().UTC().Format(time.RFC3339)
 	return model.SiteSettings{
@@ -849,7 +868,7 @@ func DefaultSiteSettings() model.SiteSettings {
 		ZaloUrl:      "https://zalo.me/0359748769",
 		FacebookUrl:  "https://www.facebook.com/profile.php?id=61596942994015&mibextid=wwXIfr&rdid=cFMUjpMUEFWBwRaE&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1FcHSKDmU9%2F%3Fmibextid%3DwwXIfr#",
 		Announcements: []string{
-			"✨ BĂNG ANH STORE — Thời trang nam hiện đại, phom dáng chuẩn người Việt",
+			"✨ BĂNG ANH STORE — Thời trang nữ hiện đại, phom dáng tôn dáng phái đẹp",
 			"📞 Tư vấn chọn size & đặt hàng trực tiếp: 0359.748.769",
 			"💬 Nhắn tin Facebook Page Băng Anh Store để được hỗ trợ nhanh nhất",
 			"🔄 Hỗ trợ đổi size trong 30 ngày — Kiểm tra hàng kỹ trước khi nhận",
@@ -858,44 +877,102 @@ func DefaultSiteSettings() model.SiteSettings {
 			{
 				ID:       "slide-office",
 				Eyebrow:  "BĂNG ANH STORE · AUTUMN / WINTER",
-				Title:    "MODERN OFFICE ESSENTIALS",
-				Subtitle: "Phom dáng hiện đại, chất liệu chống nhăn cao cấp dành cho quý ông công sở",
+				Title:    "MODERN CHIC ESSENTIALS",
+				Subtitle: "Thiết kế tinh tế, chất liệu chọn lọc tôn dáng cho phái đẹp hiện đại",
 				CtaLabel: "KHÁM PHÁ BỘ SƯU TẬP",
-				CtaTo:    "/collections/ao-so-mi",
-				Image:    "/images/banners/hero-office.png",
+				CtaTo:    "/collections/all",
+				Image:    "/images/banners/hero-office.jpg",
 			},
 			{
 				ID:       "slide-jacket",
 				Eyebrow:  "BĂNG ANH STORE · OUTERWEAR",
-				Title:    "CHINH PHỤC MỌI THỜI TIẾT",
-				Subtitle: "Áo khoác gió 2 lớp trượt nước, cản gió vượt trội cho ngày dài năng động",
+				Title:    "ÁO KHOÁC THU ĐÔNG SÀNH ĐIỆU",
+				Subtitle: "Áo khoác dạ, áo da & cardigan ấm áp, chuẩn phom gọn gàng thanh lịch",
 				CtaLabel: "XEM ÁO KHOÁC NGAY",
 				CtaTo:    "/collections/ao-khoac",
-				Image:    "/images/banners/hero-jacket.png",
+				Image:    "/images/banners/hero-jacket.jpg",
 			},
 			{
-				ID:       "slide-polo",
-				Eyebrow:  "BĂNG ANH STORE · SMART CASUAL",
-				Title:    "SMART POLO & EVERYDAY FIT",
-				Subtitle: "Thoáng khí tự nhiên, giữ cổ áo chuẩn mực từ công sở đến cuối tuần",
-				CtaLabel: "XEM BỘ SƯU TẬP POLO",
-				CtaTo:    "/collections/ao-polo",
-				Image:    "/images/banners/hero-polo.png",
+				ID:       "slide-dress",
+				Eyebrow:  "BĂNG ANH STORE · LADY COLLECTION",
+				Title:    "THANH LỊCH MỌI KHOẢNH KHẮC",
+				Subtitle: "Váy đầm dự tiệc, công sở và set đồ dạo phố mềm mại, trẻ trung",
+				CtaLabel: "XEM VÁY & ĐẦM",
+				CtaTo:    "/collections/vay-dam",
+				Image:    "/images/banners/hero-polo.jpg",
 			},
 		},
 		OuterwearBanner: model.SectionBanner{
 			Eyebrow:  "OUTERWEAR COLLECTION",
 			Title:    "ÁO KHOÁC THU ĐÔNG",
-			Subtitle: "Áo gió 2 lớp cản gió, Da lộn Velora, Áo phao giữ nhiệt nhẹ tênh",
+			Subtitle: "Áo khoác dạ cao cấp, Áo da sang chảnh & Cardigan len mềm mịn",
 			To:       "/collections/ao-khoac",
-			Image:    "/images/banners/banner-outerwear.png",
+			Image:    "/images/banners/banner-outerwear.jpg",
 		},
 		PoloBanner: model.SectionBanner{
-			Eyebrow:  "SMART CASUAL & OFFICE",
-			Title:    "POLO & SƠ MI LỊCH LÃM",
-			Subtitle: "Thoáng khí tự nhiên & Sợi tre Bamboo Silk chống nhăn suốt 8 giờ làm việc",
-			To:       "/collections/ao-polo",
-			Image:    "/images/banners/banner-polo.png",
+			Eyebrow:  "ELEGANT & PARTY COLLECTION",
+			Title:    "VÁY ĐẦM & SƠ MI THANH LỊCH",
+			Subtitle: "Chất liệu mềm rũ tự nhiên, tôn dáng dịu dàng từ công sở đến dự tiệc",
+			To:       "/collections/vay-dam",
+			Image:    "/images/banners/banner-polo.jpg",
+		},
+		ShowCombos: boolPtr(true),
+		Combos: []model.ComboCard{
+			{
+				ID:        "combo-1",
+				Title:     "Set Công Sở Thanh Lịch",
+				ItemsText: "Blazer Dáng Suông + Áo Sơ Mi Lụa + Quần Âu Ống Rộng",
+				PriceText: "Liên hệ tư vấn",
+				Image:     "/images/products/combo-office.jpg",
+				SKU:       "SET-OFFICE",
+			},
+			{
+				ID:        "combo-2",
+				Title:     "Set Dạo Phố Dịu Dàng",
+				ItemsText: "Áo Cardigan Len Mềm + Chân Váy Xếp Ly Midi",
+				PriceText: "Liên hệ tư vấn",
+				Image:     "/images/products/combo-casual.jpg",
+				SKU:       "SET-CASUAL",
+			},
+			{
+				ID:        "combo-3",
+				Title:     "Set Trẻ Trung Năng Động",
+				ItemsText: "Đầm Trễ Vai Trắng Tinh Khôi + Phối Sneaker Hiện Đại",
+				PriceText: "Liên hệ tư vấn",
+				Image:     "/images/products/combo-sport.jpg",
+				SKU:       "SET-DAILY",
+			},
+			{
+				ID:        "combo-4",
+				Title:     "Set Dự Tiệc Sang Trọng",
+				ItemsText: "Đầm Dự Tiệc Organza Tôn Dáng + Phụ Kiện Tinh Tế",
+				PriceText: "Liên hệ tư vấn",
+				Image:     "/images/products/combo-party.jpg",
+				SKU:       "SET-PARTY",
+			},
+		},
+		ShowFabrics: boolPtr(true),
+		Fabrics: []model.FabricCard{
+			{
+				Title:    "DẠ TWEED CAO CẤP",
+				Subtitle: "Sợi dạ dệt nổi sang trọng, đứng phom chuẩn và giữ ấm dịu nhẹ",
+				Image:    "/images/products/fabric-tweed.jpg",
+			},
+			{
+				Title:    "LỤA SATIN MỀM MỊN",
+				Subtitle: "Bề mặt óng nhẹ, rũ tự nhiên thoáng mát và êm dịu trên làn da",
+				Image:    "/images/products/fabric-silk.jpg",
+			},
+			{
+				Title:    "LEN DỆT KIM MỀM ẤM",
+				Subtitle: "Co giãn nhẹ nhàng, không bai xù, thoải mái mặc suốt mùa thu đông",
+				Image:    "/images/products/fabric-knit.jpg",
+			},
+			{
+				Title:    "VẢI KAKI & ÂU ĐỨNG PHOM",
+				Subtitle: "Ít nhăn, tôn vòng eo và tạo dáng thon gọn thanh lịch cả ngày dài",
+				Image:    "/images/products/fabric-denim.jpg",
+			},
 		},
 		UpdatedAt: now,
 	}
@@ -921,13 +998,27 @@ func formatPhoneDots(digits string) string {
 	return digits
 }
 
+func migrateLegacyStaticImageURL(u string) string {
+	trimmed := strings.TrimSpace(u)
+	if strings.HasPrefix(trimmed, "/images/banners/") && strings.HasSuffix(trimmed, ".png") {
+		return strings.TrimSuffix(trimmed, ".png") + ".jpg"
+	}
+	if strings.HasPrefix(trimmed, "/images/products/") && strings.HasSuffix(trimmed, ".png") {
+		if strings.Contains(trimmed, "combo-") || strings.Contains(trimmed, "fabric-") {
+			return strings.TrimSuffix(trimmed, ".png") + ".jpg"
+		}
+		return "/images/products/combo-office.jpg"
+	}
+	return trimmed
+}
+
 func normalizeSectionBanner(in model.SectionBanner, fallback model.SectionBanner) model.SectionBanner {
 	out := model.SectionBanner{
 		Eyebrow:  strings.TrimSpace(in.Eyebrow),
 		Title:    strings.TrimSpace(in.Title),
 		Subtitle: strings.TrimSpace(in.Subtitle),
 		To:       strings.TrimSpace(in.To),
-		Image:    strings.TrimSpace(in.Image),
+		Image:    migrateLegacyStaticImageURL(in.Image),
 	}
 	if out.Eyebrow == "" {
 		out.Eyebrow = fallback.Eyebrow
@@ -986,7 +1077,7 @@ func normalizeSiteSettings(in model.SiteSettings) model.SiteSettings {
 	slides := make([]model.HeroSlide, 0, len(in.HeroSlides))
 	for idx, s := range in.HeroSlides {
 		title := strings.TrimSpace(s.Title)
-		image := strings.TrimSpace(s.Image)
+		image := migrateLegacyStaticImageURL(s.Image)
 		if title == "" && image == "" {
 			continue
 		}
@@ -995,7 +1086,7 @@ func normalizeSiteSettings(in model.SiteSettings) model.SiteSettings {
 			id = fmt.Sprintf("slide-%d", idx+1)
 		}
 		if image == "" {
-			image = "/images/banners/hero-office.png"
+			image = "/images/banners/hero-office.jpg"
 		}
 		ctaLabel := strings.TrimSpace(s.CtaLabel)
 		if ctaLabel == "" {
@@ -1019,6 +1110,69 @@ func normalizeSiteSettings(in model.SiteSettings) model.SiteSettings {
 		slides = def.HeroSlides
 	}
 
+	showCombos := true
+	if in.ShowCombos != nil {
+		showCombos = *in.ShowCombos
+	}
+	combos := make([]model.ComboCard, 0, len(in.Combos))
+	for idx, c := range in.Combos {
+		title := strings.TrimSpace(c.Title)
+		image := migrateLegacyStaticImageURL(c.Image)
+		if title == "" && image == "" {
+			continue
+		}
+		id := strings.TrimSpace(c.ID)
+		if id == "" {
+			id = fmt.Sprintf("combo-%d", idx+1)
+		}
+		if image == "" {
+			image = "/images/products/combo-office.jpg"
+		}
+		sku := strings.TrimSpace(c.SKU)
+		if sku == "" {
+			sku = fmt.Sprintf("SET-%02d", idx+1)
+		}
+		priceText := strings.TrimSpace(c.PriceText)
+		if priceText == "" {
+			priceText = "Liên hệ tư vấn"
+		}
+		combos = append(combos, model.ComboCard{
+			ID:        id,
+			Title:     title,
+			ItemsText: strings.TrimSpace(c.ItemsText),
+			PriceText: priceText,
+			Image:     image,
+			SKU:       sku,
+		})
+	}
+	if len(combos) == 0 {
+		combos = def.Combos
+	}
+
+	showFabrics := true
+	if in.ShowFabrics != nil {
+		showFabrics = *in.ShowFabrics
+	}
+	fabrics := make([]model.FabricCard, 0, len(in.Fabrics))
+	for _, fc := range in.Fabrics {
+		title := strings.TrimSpace(fc.Title)
+		image := migrateLegacyStaticImageURL(fc.Image)
+		if title == "" && image == "" {
+			continue
+		}
+		if image == "" {
+			image = "/images/products/fabric-tweed.jpg"
+		}
+		fabrics = append(fabrics, model.FabricCard{
+			Title:    title,
+			Subtitle: strings.TrimSpace(fc.Subtitle),
+			Image:    image,
+		})
+	}
+	if len(fabrics) == 0 {
+		fabrics = def.Fabrics
+	}
+
 	return model.SiteSettings{
 		Phone:           phoneDigits,
 		PhoneDisplay:    phoneDisplay,
@@ -1028,6 +1182,10 @@ func normalizeSiteSettings(in model.SiteSettings) model.SiteSettings {
 		HeroSlides:      slides,
 		OuterwearBanner: normalizeSectionBanner(in.OuterwearBanner, def.OuterwearBanner),
 		PoloBanner:      normalizeSectionBanner(in.PoloBanner, def.PoloBanner),
+		ShowCombos:      boolPtr(showCombos),
+		Combos:          combos,
+		ShowFabrics:     boolPtr(showFabrics),
+		Fabrics:         fabrics,
 		UpdatedAt:       time.Now().UTC().Format(time.RFC3339),
 	}
 }
@@ -1156,7 +1314,7 @@ func (s *Store) ImportAll(products []model.Product, categories []model.Category,
 		usedSlugs[p.Slug] = true
 
 		if len(p.Images) == 0 {
-			p.Images = []string{"/images/products/jacket-navy.png"}
+			p.Images = []string{"/images/products/combo-office.jpg"}
 		}
 		p.SizeType = normalizeSizeType(p.SizeType)
 		if len(p.Sizes) == 0 {

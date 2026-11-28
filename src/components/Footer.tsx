@@ -4,21 +4,26 @@ import { Truck, RefreshCw, PhoneCall, ShieldCheck, Facebook, MessageCircle } fro
 import { SHOP_BRAND_TITLE, SHOP_NAME } from '../config/shop';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { fetchCategories } from '../lib/api';
-import { FALLBACK_CATEGORIES } from '../data/fallbackCatalog';
 import type { CategoryInfo } from '../types/product';
 import { BrandLogo } from './BrandLogo';
 
 export function Footer() {
   const { settings, phoneHref } = useSiteSettings();
-  const [categories, setCategories] = useState<CategoryInfo[]>(FALLBACK_CATEGORIES);
+  const [categories, setCategories] = useState<CategoryInfo[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchCategories(controller.signal)
       .then((list) => {
-        if (list.length > 0) setCategories(list);
+        if (!controller.signal.aborted) {
+          setCategories(Array.isArray(list) ? list : []);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setCategories([]);
+        }
+      });
     return () => controller.abort();
   }, []);
 
@@ -80,7 +85,7 @@ export function Footer() {
                 <BrandLogo variant="horizontal" theme="dark" />
               </Link>
               <p className="text-sm leading-relaxed text-white/70">
-                {SHOP_BRAND_TITLE} — Thời trang nam hiện đại, phom dáng chuẩn người Việt. Tư vấn size và đặt hàng trực tiếp qua Hotline, Zalo hoặc Facebook Page chính thức.
+                {SHOP_BRAND_TITLE} — Thời trang nữ hiện đại, phom dáng tôn dáng phái đẹp Việt. Tư vấn size và đặt hàng trực tiếp qua Hotline, Zalo hoặc Facebook Page chính thức.
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <a
@@ -115,13 +120,28 @@ export function Footer() {
                 DANH MỤC SẢN PHẨM
               </h4>
               <ul className="space-y-2.5 text-sm text-white/75">
-                {categories.slice(0, 8).map((c) => (
-                  <li key={c.slug}>
-                    <Link to={`/collections/${c.slug}`} className="hover:text-white transition">
-                      {c.name}
-                    </Link>
-                  </li>
-                ))}
+                {categories.length > 0 ? (
+                  categories.slice(0, 8).map((c) => (
+                    <li key={c.slug}>
+                      <Link to={`/collections/${c.slug}`} className="hover:text-white transition">
+                        {c.name}
+                      </Link>
+                    </li>
+                  ))
+                ) : (
+                  <>
+                    <li>
+                      <Link to="/collections/all" className="hover:text-white transition">
+                        Tất cả sản phẩm
+                      </Link>
+                    </li>
+                    <li>
+                      <Link to="/collections/san-pham-moi" className="hover:text-white transition">
+                        Sản phẩm mới
+                      </Link>
+                    </li>
+                  </>
+                )}
               </ul>
             </div>
 
@@ -130,7 +150,7 @@ export function Footer() {
                 HỖ TRỢ KHÁCH HÀNG
               </h4>
               <ul className="space-y-2.5 text-sm text-white/75">
-                <li>Hướng dẫn chọn size chữ & size số</li>
+                <li>Hướng dẫn chọn size chữ & size số nữ</li>
                 <li>Chính sách đổi hàng 30 ngày</li>
                 <li>Tư vấn phối đồ theo dáng người</li>
                 <li>Kiểm tra sản phẩm kỹ trước khi nhận</li>
@@ -180,7 +200,7 @@ export function Footer() {
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/55">
             <p>© 2026 {SHOP_NAME} · Tư vấn & Đặt hàng: {settings.phoneDisplay}</p>
-            <p>Showroom Thời Trang Nam · Hỗ trợ tư vấn trực tiếp mỗi ngày</p>
+            <p>Showroom Thời Trang Nữ · Hỗ trợ tư vấn trực tiếp mỗi ngày</p>
           </div>
         </div>
       </div>

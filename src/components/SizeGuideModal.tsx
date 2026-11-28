@@ -65,12 +65,12 @@ export function SizeGuideModal({ open, initialTab = 'letter', onClose }: SizeGui
                 : 'text-[#4B5563] hover:text-[#111827]'
             }`}
           >
-            Kích thước Số (28 – 34)
+            Kích thước Số (26 – 32)
           </button>
         </div>
 
         <p className="mb-3 text-xs sm:text-sm text-[#6B7280]">
-          Thông số tham khảo theo vóc dáng nam giới Việt Nam. Nếu cần tư vấn kỹ hơn, vui lòng gọi{' '}
+          Thông số tham khảo theo vóc dáng nữ giới Việt Nam. Nếu cần tư vấn kỹ hơn, vui lòng gọi{' '}
           <strong className="text-[#16A34A]">{settings.phoneDisplay}</strong> hoặc nhắn Zalo / Fanpage.
         </p>
 

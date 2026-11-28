@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetchCategories, fetchProducts, resolveMediaUrl } from '../lib/api';
-import { FALLBACK_CATEGORIES } from '../data/fallbackCatalog';
 import { SHOP_NAME } from '../config/shop';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import type { CategoryInfo, Product } from '../types/product';
@@ -13,23 +12,38 @@ import { SeoHead } from '../components/SeoHead';
 const COLLECTION_TITLES: Record<string, { title: string; subtitle: string; banner: string }> = {
   all: {
     title: 'TẤT CẢ SẢN PHẨM',
-    subtitle: 'Toàn bộ thiết kế mới nhất tại Băng Anh Store',
-    banner: '/images/banners/hero-office.png',
+    subtitle: 'Toàn bộ thiết kế thời trang nữ mới nhất tại Băng Anh Store',
+    banner: '/images/banners/hero-office.jpg',
   },
   'san-pham-moi': {
     title: 'SẢN PHẨM MỚI 2026',
-    subtitle: 'Thiết kế thu đông vừa cập bến — Phom dáng chuẩn người Việt',
-    banner: '/images/banners/banner-outerwear.png',
+    subtitle: 'Thiết kế thu đông vừa cập bến — Tôn dáng phái đẹp Việt',
+    banner: '/images/banners/banner-outerwear.jpg',
+  },
+  'ao-nu': {
+    title: 'ÁO NỮ BĂNG ANH STORE',
+    subtitle: 'Áo khoác, Áo sơ mi, Áo kiểu, Cardigan & Blazer thanh lịch',
+    banner: '/images/banners/banner-outerwear.jpg',
+  },
+  'vay-dam-group': {
+    title: 'VÁY & ĐẦM NỮ BĂNG ANH STORE',
+    subtitle: 'Đầm dự tiệc, váy công sở & chân váy duyên dáng tôn dáng',
+    banner: '/images/banners/banner-polo.jpg',
+  },
+  'quan-nu': {
+    title: 'QUẦN NỮ BĂNG ANH STORE',
+    subtitle: 'Quần âu ống rộng, Quần jeans & Quần kaki nữ đứng phom tôn dáng',
+    banner: '/images/banners/hero-office.jpg',
   },
   'ao-nam': {
-    title: 'ÁO NAM BĂNG ANH STORE',
-    subtitle: 'Áo khoác, Polo, Sơ mi, Áo thun & Blazer hiện đại',
-    banner: '/images/banners/banner-polo.png',
+    title: 'ÁO NỮ BĂNG ANH STORE',
+    subtitle: 'Áo khoác, Áo sơ mi, Áo kiểu, Cardigan & Blazer thanh lịch',
+    banner: '/images/banners/banner-outerwear.jpg',
   },
   'quan-nam': {
-    title: 'QUẦN NAM BĂNG ANH STORE',
-    subtitle: 'Quần âu cạp chun ẩn, Quần kaki Stretch Twill & Quần gió năng động',
-    banner: '/images/banners/hero-office.png',
+    title: 'QUẦN NỮ BĂNG ANH STORE',
+    subtitle: 'Quần âu ống rộng, Quần jeans & Quần kaki nữ đứng phom tôn dáng',
+    banner: '/images/banners/hero-office.jpg',
   },
 };
 
@@ -40,17 +54,17 @@ const PRICE_RANGES = [
   { id: 'over-900', label: 'Trên 900,000₫', min: 900001, max: 99999999 },
 ];
 
-const LETTER_FILTER_SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'Freesize'];
-const NUMBER_FILTER_SIZES = ['28', '29', '30', '31', '32', '33', '34', '39', '40', '41', '42'];
+const LETTER_FILTER_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Freesize'];
+const NUMBER_FILTER_SIZES = ['26', '27', '28', '29', '30', '31', '32', '35', '36', '37', '38', '39'];
 
 const COLOR_FILTERS = [
   { name: 'Đen', hex: '#16181C' },
-  { name: 'Navy', hex: '#1E2A44' },
-  { name: 'Xanh rêu', hex: '#4F5B42' },
-  { name: 'Be', hex: '#C6A37E' },
   { name: 'Trắng', hex: '#F9FAFB' },
+  { name: 'Be', hex: '#C6A37E' },
+  { name: 'Navy', hex: '#1E2A44' },
+  { name: 'Hồng', hex: '#E8A8B4' },
+  { name: 'Nâu', hex: '#7A543E' },
   { name: 'Xám', hex: '#43464B' },
-  { name: 'Xanh', hex: '#9FC1DE' },
 ];
 
 export function CollectionPage() {
@@ -60,14 +74,12 @@ export function CollectionPage() {
   const searchQuery = searchParams.get('q') || '';
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<CategoryInfo[]>(FALLBACK_CATEGORIES);
-  const categoriesRef = useRef<CategoryInfo[]>(FALLBACK_CATEGORIES);
+  const [categories, setCategories] = useState<CategoryInfo[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState('newest');
-  const [selectedCats, setSelectedCats] = useState<string[]>(() =>
-    FALLBACK_CATEGORIES.some((c) => c.slug === slug) ? [slug] : []
-  );
+  const [selectedCats, setSelectedCats] = useState<string[]>([]);
+  const [userClearedSlugCat, setUserClearedSlugCat] = useState(false);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [selectedPriceId, setSelectedPriceId] = useState<string>('');
@@ -85,33 +97,49 @@ export function CollectionPage() {
     const controller = new AbortController();
     fetchCategories(controller.signal)
       .then((cats) => {
-        if (!controller.signal.aborted && Array.isArray(cats) && cats.length > 0) {
-          categoriesRef.current = cats;
-          setCategories(cats);
+        if (!controller.signal.aborted) {
+          setCategories(Array.isArray(cats) ? cats : []);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setCategories([]);
+        }
+      });
     return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    const isSpecificCategory =
-      !searchQuery && categoriesRef.current.some((c) => c.slug === slug);
-    setSelectedCats(isSpecificCategory ? [slug] : []);
+    setUserClearedSlugCat(false);
     setSelectedSizes([]);
     setSelectedColor('');
     setSelectedPriceId('');
     setPage(1);
   }, [slug, searchQuery]);
 
+  // Keep checkbox synced if URL slug matches a real category in SQLite
+  useEffect(() => {
+    if (searchQuery) {
+      setSelectedCats([]);
+      return;
+    }
+    const isSpecificCategory = categories.some((c) => c.slug === slug);
+    if (isSpecificCategory && !userClearedSlugCat) {
+      setSelectedCats([slug]);
+    } else if (!isSpecificCategory) {
+      setSelectedCats([]);
+    }
+  }, [slug, searchQuery, categories, userClearedSlugCat]);
+
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     const priceRange = PRICE_RANGES.find((r) => r.id === selectedPriceId);
+    const isSpecificCategory = categories.some((c) => c.slug === slug);
     const categoryParam =
       selectedCats.length > 0
         ? selectedCats.join(',')
-        : categoriesRef.current.some((c) => c.slug === slug)
+        : isSpecificCategory && userClearedSlugCat
           ? 'all'
           : slug;
 
@@ -139,14 +167,14 @@ export function CollectionPage() {
       });
 
     return () => controller.abort();
-  }, [slug, searchQuery, sort, selectedCats, selectedSizes, selectedColor, selectedPriceId]);
+  }, [slug, searchQuery, sort, selectedCats, selectedSizes, selectedColor, selectedPriceId, categories, userClearedSlugCat]);
 
   const headerMeta = useMemo(() => {
     if (searchQuery) {
       return {
         title: `KẾT QUẢ TÌM KIẾM: "${searchQuery}"`,
         subtitle: `Liên hệ ngay ${settings.phoneDisplay} hoặc Zalo / Fanpage để kiểm tra tồn kho từng size`,
-        banner: '/images/banners/hero-office.png',
+        banner: '/images/banners/hero-office.jpg',
       };
     }
     const foundCat = categories.find((c) => c.slug === slug);
@@ -158,7 +186,7 @@ export function CollectionPage() {
       };
     }
     return COLLECTION_TITLES[slug] || COLLECTION_TITLES.all;
-  }, [slug, searchQuery, categories]);
+  }, [slug, searchQuery, categories, settings.phoneDisplay]);
 
   const safeProducts = Array.isArray(products) ? products : [];
 
@@ -187,9 +215,15 @@ export function CollectionPage() {
   const pagedProducts = safeProducts.slice((page - 1) * perPage, page * perPage);
 
   const toggleCat = (catSlug: string) => {
-    setSelectedCats((prev) =>
-      prev.includes(catSlug) ? prev.filter((c) => c !== catSlug) : [...prev, catSlug]
-    );
+    setSelectedCats((prev) => {
+      const next = prev.includes(catSlug)
+        ? prev.filter((c) => c !== catSlug)
+        : [...prev, catSlug];
+      if (catSlug === slug && !next.includes(slug)) {
+        setUserClearedSlugCat(true);
+      }
+      return next;
+    });
   };
 
   const toggleSize = (sz: string) => {
@@ -199,6 +233,7 @@ export function CollectionPage() {
   };
 
   const resetFilters = () => {
+    setUserClearedSlugCat(true);
     setSelectedCats([]);
     setSelectedSizes([]);
     setSelectedColor('');
@@ -226,19 +261,23 @@ export function CollectionPage() {
         <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#111827]">
           LOẠI SẢN PHẨM
         </h4>
-        <div className="space-y-2">
-          {categories.map((cat) => (
-            <label key={cat.slug} className="flex items-center gap-2.5 py-0.5 text-sm text-[#374151] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={selectedCats.includes(cat.slug)}
-                onChange={() => toggleCat(cat.slug)}
-                className="h-4 w-4 rounded border-[#D1D5DB] accent-[#141619]"
-              />
-              <span>{cat.name}</span>
-            </label>
-          ))}
-        </div>
+        {categories.length === 0 ? (
+          <p className="text-xs text-[#6B7280]">Chưa có danh mục nào</p>
+        ) : (
+          <div className="space-y-2">
+            {categories.map((cat) => (
+              <label key={cat.slug} className="flex items-center gap-2.5 py-0.5 text-sm text-[#374151] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selectedCats.includes(cat.slug)}
+                  onChange={() => toggleCat(cat.slug)}
+                  className="h-4 w-4 rounded border-[#D1D5DB] accent-[#141619]"
+                />
+                <span>{cat.name}</span>
+              </label>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Dual Size Filter: Letter & Number */}
@@ -348,14 +387,14 @@ export function CollectionPage() {
         title={`${headerMeta.title} — Băng Anh Store`}
         description={`${headerMeta.subtitle}. Liên hệ tư vấn trực tiếp Hotline ${settings.phoneDisplay}.`}
         canonicalPath={searchQuery ? `/search?q=${encodeURIComponent(searchQuery)}` : `/collections/${slug}`}
-        image={headerMeta.banner}
+        image={resolveMediaUrl(headerMeta.banner)}
         noIndex={Boolean(searchQuery)}
         jsonLd={collectionJsonLd}
       />
 
       <section className="relative h-48 sm:h-64 w-full overflow-hidden bg-[#141619]">
         <img
-          src={headerMeta.banner}
+          src={resolveMediaUrl(headerMeta.banner)}
           alt={headerMeta.title}
           className="h-full w-full object-cover object-[center_20%] opacity-70"
         />

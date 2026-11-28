@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import { fetchCategories, fetchProductDetail, resolveMediaUrl } from '../lib/api';
-import { FALLBACK_CATEGORIES } from '../data/fallbackCatalog';
 import type { CategoryInfo, Product } from '../types/product';
 import {
   NUMBER_SIZE_CHART,
@@ -38,7 +37,7 @@ export function ProductDetailPage() {
   const { settings, phoneHref } = useSiteSettings();
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<CategoryInfo[]>(FALLBACK_CATEGORIES);
+  const [categories, setCategories] = useState<CategoryInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState('');
@@ -56,11 +55,15 @@ export function ProductDetailPage() {
     const controller = new AbortController();
     fetchCategories(controller.signal)
       .then((cats) => {
-        if (!controller.signal.aborted && Array.isArray(cats) && cats.length > 0) {
-          setCategories(cats);
+        if (!controller.signal.aborted) {
+          setCategories(Array.isArray(cats) ? cats : []);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setCategories([]);
+        }
+      });
     return () => controller.abort();
   }, []);
 
@@ -180,7 +183,7 @@ export function ProductDetailPage() {
     ])
   );
 
-  const mainImage = galleryImages[activeImageIdx] || galleryImages[0] || '/images/products/jacket-navy.png';
+  const mainImage = galleryImages[activeImageIdx] || galleryImages[0] || '/images/products/combo-office.jpg';
   const sizeType = product.sizeType === 'number' ? 'number' : 'letter';
   const categoryTitle =
     categories.find((c) => c.slug === product.category)?.name ||

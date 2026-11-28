@@ -35,7 +35,7 @@ export function QuickContactModal({
 
   const activeColorObj = product.colors.find((c) => c.name === selectedColor) || product.colors[0];
   const displayImage = resolveMediaUrl(
-    activeColorObj?.image || product.images[0] || '/images/products/jacket-navy.png'
+    activeColorObj?.image || product.images[0] || '/images/products/combo-office.jpg'
   );
 
   const inquiryText = buildContactInquiry({

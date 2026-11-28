@@ -93,6 +93,21 @@ export interface SectionBanner {
   image: string;
 }
 
+export interface ComboCard {
+  id: string;
+  title: string;
+  itemsText: string;
+  priceText: string;
+  image: string;
+  sku: string;
+}
+
+export interface FabricCard {
+  title: string;
+  subtitle: string;
+  image: string;
+}
+
 export interface SiteSettings {
   phone: string;
   phoneDisplay: string;
@@ -102,5 +117,9 @@ export interface SiteSettings {
   heroSlides: HeroSlide[];
   outerwearBanner: SectionBanner;
   poloBanner: SectionBanner;
+  showCombos?: boolean;
+  combos?: ComboCard[];
+  showFabrics?: boolean;
+  fabrics?: FabricCard[];
   updatedAt?: string;
 }

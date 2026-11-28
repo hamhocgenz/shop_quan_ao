@@ -3,12 +3,14 @@ import {
   DEFAULT_OUTERWEAR_BANNER,
   DEFAULT_POLO_BANNER,
   DEFAULT_SITE_SETTINGS,
+  FABRIC_TECH_CARDS,
+  MIX_MATCH_COMBOS,
   sanitizePhoneDigits,
 } from '../config/shop';
 import { fetchSiteSettingsApi } from '../lib/api';
 import type { SiteSettings } from '../types/product';
 
-const SETTINGS_CACHE_KEY = 'banganh_site_settings_v1';
+const SETTINGS_CACHE_KEY = 'banganh_site_settings_v2';
 
 function mergeSettings(raw?: Partial<SiteSettings> | null): SiteSettings {
   if (!raw) return DEFAULT_SITE_SETTINGS;
@@ -31,6 +33,16 @@ function mergeSettings(raw?: Partial<SiteSettings> | null): SiteSettings {
     poloBanner: raw.poloBanner
       ? { ...DEFAULT_POLO_BANNER, ...raw.poloBanner }
       : DEFAULT_POLO_BANNER,
+    showCombos: raw.showCombos !== false,
+    combos:
+      Array.isArray(raw.combos) && raw.combos.length > 0
+        ? raw.combos
+        : MIX_MATCH_COMBOS,
+    showFabrics: raw.showFabrics !== false,
+    fabrics:
+      Array.isArray(raw.fabrics) && raw.fabrics.length > 0
+        ? raw.fabrics
+        : FABRIC_TECH_CARDS,
     updatedAt: raw.updatedAt,
   };
 }

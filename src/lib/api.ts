@@ -1,9 +1,8 @@
-import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS } from '../data/fallbackCatalog';
 import type { AdminStats, CategoryInfo, CategoryPayload, Product, SiteSettings } from '../types/product';
 
 export const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || '').replace(/\/+$/, '');
 const TOKEN_STORAGE_KEY = 'banganh_admin_token';
-const CACHE_PRODUCTS_KEY = 'banganh_products_cache_v3';
+const CACHE_PRODUCTS_KEY = 'banganh_products_cache_v4';
 
 export class UnauthorizedError extends Error {
   constructor(message = 'Phiên đăng nhập đã hết hạn') {
@@ -57,12 +56,12 @@ export function getCachedProducts(): Product[] {
     const raw = localStorage.getItem(CACHE_PRODUCTS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed as Product[];
+      if (Array.isArray(parsed)) return parsed as Product[];
     }
   } catch {
     // ignore
   }
-  return FALLBACK_PRODUCTS;
+  return [];
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -107,7 +106,7 @@ export async function fetchProducts(
   try {
     const data = await requestJson<{ products?: Product[] }>(path, { signal });
     const list = Array.isArray(data?.products) ? data.products : [];
-    if (!qs && list.length > 0) {
+    if (!qs) {
       try {
         localStorage.setItem(CACHE_PRODUCTS_KEY, JSON.stringify(list));
       } catch {
@@ -121,7 +120,15 @@ export async function fetchProducts(
       await new Promise((r) => setTimeout(r, 900));
       if (signal?.aborted) throw err;
       const data = await requestJson<{ products?: Product[] }>(path, { signal });
-      return Array.isArray(data?.products) ? data.products : [];
+      const retryList = Array.isArray(data?.products) ? data.products : [];
+      if (!qs) {
+        try {
+          localStorage.setItem(CACHE_PRODUCTS_KEY, JSON.stringify(retryList));
+        } catch {
+          // ignore
+        }
+      }
+      return retryList;
     }
     throw err;
   }
@@ -140,11 +147,10 @@ export async function fetchProductDetail(
 export async function fetchCategories(signal?: AbortSignal): Promise<CategoryInfo[]> {
   try {
     const data = await requestJson<{ categories?: CategoryInfo[] }>('/api/categories', { signal });
-    const list = Array.isArray(data?.categories) ? data.categories : [];
-    return list.length > 0 ? list : FALLBACK_CATEGORIES;
+    return Array.isArray(data?.categories) ? data.categories : [];
   } catch (err) {
     if (signal?.aborted) throw err;
-    return FALLBACK_CATEGORIES;
+    return [];
   }
 }
 

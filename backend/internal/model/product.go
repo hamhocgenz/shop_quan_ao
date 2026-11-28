@@ -118,6 +118,21 @@ type SectionBanner struct {
 	Image    string `json:"image"`
 }
 
+type ComboCard struct {
+	ID        string `json:"id"`
+	Title     string `json:"title"`
+	ItemsText string `json:"itemsText"`
+	PriceText string `json:"priceText"`
+	Image     string `json:"image"`
+	SKU       string `json:"sku"`
+}
+
+type FabricCard struct {
+	Title    string `json:"title"`
+	Subtitle string `json:"subtitle"`
+	Image    string `json:"image"`
+}
+
 type SiteSettings struct {
 	Phone           string        `json:"phone"`
 	PhoneDisplay    string        `json:"phoneDisplay"`
@@ -127,5 +142,9 @@ type SiteSettings struct {
 	HeroSlides      []HeroSlide   `json:"heroSlides"`
 	OuterwearBanner SectionBanner `json:"outerwearBanner"`
 	PoloBanner      SectionBanner `json:"poloBanner"`
+	ShowCombos      *bool         `json:"showCombos,omitempty"`
+	Combos          []ComboCard   `json:"combos"`
+	ShowFabrics     *bool         `json:"showFabrics,omitempty"`
+	Fabrics         []FabricCard  `json:"fabrics"`
 	UpdatedAt       string        `json:"updatedAt,omitempty"`
 }

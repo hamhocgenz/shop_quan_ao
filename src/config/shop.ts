@@ -1,4 +1,4 @@
-import type { SectionBanner, SiteSettings } from '../types/product';
+import type { ComboCard, FabricCard, SectionBanner, SiteSettings } from '../types/product';
 
 export const SHOP_NAME = 'BĂNG ANH STORE';
 export const SHOP_BRAND_TITLE = 'Băng Anh Store';
@@ -23,7 +23,7 @@ export function formatPhoneDisplay(raw: string): string {
 }
 
 export const ANNOUNCEMENTS = [
-  '✨ BĂNG ANH STORE — Thời trang nam hiện đại, phom dáng chuẩn người Việt',
+  '✨ BĂNG ANH STORE — Thời trang nữ hiện đại, phom dáng tôn dáng phái đẹp Việt',
   '📞 Tư vấn chọn size & đặt hàng trực tiếp: 0359.748.769',
   '💬 Nhắn tin Facebook Page Băng Anh Store để được hỗ trợ nhanh nhất',
   '🔄 Hỗ trợ đổi size trong 30 ngày — Kiểm tra hàng kỹ trước khi nhận',
@@ -33,156 +33,143 @@ export const HERO_SLIDES = [
   {
     id: 'slide-office',
     eyebrow: 'BĂNG ANH STORE · AUTUMN / WINTER',
-    title: 'MODERN OFFICE ESSENTIALS',
-    subtitle: 'Phom dáng hiện đại, chất liệu chống nhăn cao cấp dành cho quý ông công sở',
+    title: 'MODERN LADY ESSENTIALS',
+    subtitle: 'Thiết kế tinh tế, chất liệu mềm mịn tôn dáng dành cho phái đẹp hiện đại',
     ctaLabel: 'KHÁM PHÁ BỘ SƯU TẬP',
-    ctaTo: '/collections/ao-so-mi',
-    image: '/images/banners/hero-office.png',
+    ctaTo: '/collections/all',
+    image: '/images/banners/hero-office.jpg',
   },
   {
     id: 'slide-jacket',
     eyebrow: 'BĂNG ANH STORE · OUTERWEAR',
-    title: 'CHINH PHỤC MỌI THỜI TIẾT',
-    subtitle: 'Áo khoác gió 2 lớp trượt nước, cản gió vượt trội cho ngày dài năng động',
+    title: 'ÁO KHOÁC THU ĐÔNG SÀNH ĐIỆU',
+    subtitle: 'Áo khoác dạ, áo da & cardigan ấm áp, chuẩn phom gọn gàng thanh lịch',
     ctaLabel: 'XEM ÁO KHOÁC NGAY',
     ctaTo: '/collections/ao-khoac',
-    image: '/images/banners/hero-jacket.png',
+    image: '/images/banners/hero-jacket.jpg',
   },
   {
-    id: 'slide-polo',
-    eyebrow: 'BĂNG ANH STORE · SMART CASUAL',
-    title: 'SMART POLO & EVERYDAY FIT',
-    subtitle: 'Thoáng khí tự nhiên, giữ cổ áo chuẩn mực từ công sở đến cuối tuần',
-    ctaLabel: 'XEM BỘ SƯU TẬP POLO',
-    ctaTo: '/collections/ao-polo',
-    image: '/images/banners/hero-polo.png',
+    id: 'slide-dress',
+    eyebrow: 'BĂNG ANH STORE · LADY COLLECTION',
+    title: 'THANH LỊCH MỌI KHOẢNH KHẮC',
+    subtitle: 'Váy đầm dự tiệc, công sở và set đồ dạo phố mềm mại, trẻ trung',
+    ctaLabel: 'XEM VÁY & ĐẦM',
+    ctaTo: '/collections/vay-dam',
+    image: '/images/banners/hero-polo.jpg',
   },
 ];
 
-export const MEGA_MENU_AO = [
-  { label: 'Áo Khoác', slug: 'ao-khoac', image: '/images/products/jacket-navy.png' },
-  { label: 'Áo Polo', slug: 'ao-polo', image: '/images/products/polo-navy.png' },
-  { label: 'Áo Sơ Mi', slug: 'ao-so-mi', image: '/images/products/shirt-white.png' },
-  { label: 'Áo Thun', slug: 'ao-thun', image: '/images/products/tshirt-charcoal.png' },
-  { label: 'Áo Blazer', slug: 'ao-blazer', image: '/images/products/blazer-navy.png' },
-];
-
-export const MEGA_MENU_QUAN = [
-  { label: 'Quần Âu', slug: 'quan-au', image: '/images/products/trousers-black.png' },
-  { label: 'Quần Kaki', slug: 'quan-kaki', image: '/images/products/pants-khaki.png' },
-  { label: 'Quần Gió', slug: 'quan-gio', image: '/images/products/pants-wind.png' },
-];
-
-export const MIX_MATCH_COMBOS = [
+export const MIX_MATCH_COMBOS: ComboCard[] = [
   {
     id: 'combo-1',
-    title: 'Set Công Sở Smart Office',
-    itemsText: 'Blazer Navy HBLZ012 + Sơ mi HSML021 + Quần âu EQAT002',
-    priceText: '1,647,000₫',
-    image: '/images/products/combo-office.png',
-    sku: 'COMBO-OFFICE',
+    title: 'Set Công Sở Thanh Lịch',
+    itemsText: 'Blazer Dáng Suông + Áo Sơ Mi Lụa + Quần Âu Ống Rộng',
+    priceText: 'Liên hệ tư vấn',
+    image: '/images/products/combo-office.jpg',
+    sku: 'SET-OFFICE',
   },
   {
     id: 'combo-2',
-    title: 'Set Da Lộn Thu Đông',
-    itemsText: 'Áo khoác Velora HWCL900 + Áo thun HSTS915 + Kaki EQKK019',
-    priceText: '1,399,000₫',
-    image: '/images/products/combo-casual.png',
-    sku: 'COMBO-CASUAL',
+    title: 'Set Dạo Phố Dịu Dàng',
+    itemsText: 'Áo Cardigan Len Mềm + Chân Váy Xếp Ly Midi',
+    priceText: 'Liên hệ tư vấn',
+    image: '/images/products/combo-casual.jpg',
+    sku: 'SET-CASUAL',
   },
   {
     id: 'combo-3',
-    title: 'Bộ Gió Thể Thao Hyper-Tex',
-    itemsText: 'Áo khoác Hyper EWCW001 + Quần gió Wind Seal EWBW001',
-    priceText: '569,000₫',
-    image: '/images/products/combo-sport.png',
-    sku: 'COMBO-SPORT',
+    title: 'Set Trẻ Trung Năng Động',
+    itemsText: 'Đầm Trễ Vai Trắng Tinh Khôi + Phối Sneaker Hiện Đại',
+    priceText: 'Liên hệ tư vấn',
+    image: '/images/products/combo-sport.jpg',
+    sku: 'SET-DAILY',
   },
   {
     id: 'combo-4',
-    title: 'Set Smart Casual Cuối Tuần',
-    itemsText: 'Polo Knit HSTP102 + Quần âu EQAT002 + Thắt lưng ACC001',
-    priceText: '989,000₫',
-    image: '/images/products/polo-cream.png',
-    sku: 'COMBO-WEEKEND',
+    title: 'Set Dự Tiệc Sang Trọng',
+    itemsText: 'Đầm Dự Tiệc Organza Tôn Dáng + Phụ Kiện Tinh Tế',
+    priceText: 'Liên hệ tư vấn',
+    image: '/images/products/combo-party.jpg',
+    sku: 'SET-PARTY',
   },
 ];
 
-export const FABRIC_TECH_CARDS = [
+export const FABRIC_TECH_CARDS: FabricCard[] = [
   {
-    title: 'RAINLOCK SEAM™',
-    subtitle: 'Trượt nước nhẹ, cản gió 2 lớp chuyên dụng cho áo khoác Hyper Jacket',
-    image: '/images/products/jacket-navy.png',
+    title: 'DẠ TWEED CAO CẤP',
+    subtitle: 'Sợi dạ dệt nổi sang trọng, đứng phom chuẩn và giữ ấm dịu nhẹ',
+    image: '/images/products/fabric-tweed.jpg',
   },
   {
-    title: 'DIAMONDAIR PIQUE™',
-    subtitle: 'Cấu trúc mắt dệt kim cương siêu thoáng khí, giữ cổ áo bền phom',
-    image: '/images/products/polo-navy.png',
+    title: 'LỤA SATIN MỀM MỊN',
+    subtitle: 'Bề mặt óng nhẹ, rũ tự nhiên thoáng mát và êm dịu trên làn da',
+    image: '/images/products/fabric-silk.jpg',
   },
   {
-    title: 'DRY FLEX™ COTTON',
-    subtitle: 'Sợi Cotton định lượng cao xử lý chống nhăn, co giãn 4 chiều',
-    image: '/images/products/tshirt-charcoal.png',
+    title: 'LEN DỆT KIM MỀM ẤM',
+    subtitle: 'Co giãn nhẹ nhàng, không bai xù, thoải mái mặc suốt mùa thu đông',
+    image: '/images/products/fabric-knit.jpg',
   },
   {
-    title: 'LOFT LOCK™ THERMAL',
-    subtitle: 'Lõi bông Microfiber giữ ấm nhẹ tênh, chống xô bông khi giặt máy',
-    image: '/images/products/jacket-puffer.png',
+    title: 'VẢI KAKI & ÂU ĐỨNG PHOM',
+    subtitle: 'Ít nhăn, tôn vòng eo và tạo dáng thon gọn thanh lịch cả ngày dài',
+    image: '/images/products/fabric-denim.jpg',
   },
 ];
 
-// 2 loại kích thước: Chữ & Số
-export const LETTER_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Freesize'];
-export const PANTS_NUMBER_SIZES = ['28', '29', '30', '31', '32', '33', '34', '35', '36'];
-export const SHOE_NUMBER_SIZES = ['38', '39', '40', '41', '42', '43', '44'];
+// 2 loại kích thước dành cho Thời trang nữ: Size Chữ & Size Số
+export const LETTER_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Freesize'];
+export const PANTS_NUMBER_SIZES = ['26', '27', '28', '29', '30', '31', '32'];
+export const SHOE_NUMBER_SIZES = ['35', '36', '37', '38', '39', '40'];
 
 export const SIZE_CHART = [
-  { size: 'S', height: '1m60 - 1m67', weight: '50 - 58 kg', chest: '92 - 96 cm', waist: '72 - 76 cm' },
-  { size: 'M', height: '1m68 - 1m73', weight: '59 - 66 kg', chest: '97 - 101 cm', waist: '77 - 81 cm' },
-  { size: 'L', height: '1m74 - 1m78', weight: '67 - 74 kg', chest: '102 - 106 cm', waist: '82 - 86 cm' },
-  { size: 'XL', height: '1m79 - 1m83', weight: '75 - 82 kg', chest: '107 - 112 cm', waist: '87 - 91 cm' },
-  { size: 'XXL', height: '1m84 - 1m88', weight: '83 - 92 kg', chest: '113 - 118 cm', waist: '92 - 96 cm' },
+  { size: 'S', height: '1m50 - 1m58', weight: '40 - 46 kg', chest: '78 - 82 cm', waist: '60 - 64 cm' },
+  { size: 'M', height: '1m55 - 1m63', weight: '47 - 52 kg', chest: '83 - 86 cm', waist: '65 - 68 cm' },
+  { size: 'L', height: '1m58 - 1m66', weight: '53 - 58 kg', chest: '87 - 90 cm', waist: '69 - 73 cm' },
+  { size: 'XL', height: '1m60 - 1m68', weight: '59 - 64 kg', chest: '91 - 94 cm', waist: '74 - 78 cm' },
+  { size: 'XXL', height: '1m62 - 1m72', weight: '64 - 70 kg', chest: '95 - 98 cm', waist: '79 - 83 cm' },
 ];
 
 export const NUMBER_SIZE_CHART = [
-  { size: '28', waist: '71 - 74 cm', weight: '50 - 56 kg', height: '1m60 - 1m67', hip: '90 - 93 cm' },
-  { size: '29', waist: '74 - 77 cm', weight: '57 - 62 kg', height: '1m65 - 1m72', hip: '93 - 96 cm' },
-  { size: '30', waist: '77 - 80 cm', weight: '63 - 68 kg', height: '1m68 - 1m75', hip: '96 - 99 cm' },
-  { size: '31', waist: '80 - 83 cm', weight: '69 - 74 kg', height: '1m70 - 1m78', hip: '99 - 102 cm' },
-  { size: '32', waist: '83 - 86 cm', weight: '75 - 80 kg', height: '1m74 - 1m82', hip: '102 - 105 cm' },
-  { size: '33', waist: '86 - 89 cm', weight: '80 - 85 kg', height: '1m76 - 1m85', hip: '105 - 108 cm' },
-  { size: '34', waist: '89 - 93 cm', weight: '85 - 92 kg', height: '1m78 - 1m88', hip: '108 - 112 cm' },
+  { size: '26', waist: '60 - 63 cm', weight: '40 - 45 kg', height: '1m50 - 1m58', hip: '84 - 87 cm' },
+  { size: '27', waist: '64 - 66 cm', weight: '45 - 49 kg', height: '1m53 - 1m61', hip: '87 - 90 cm' },
+  { size: '28', waist: '67 - 69 cm', weight: '50 - 54 kg', height: '1m56 - 1m64', hip: '90 - 93 cm' },
+  { size: '29', waist: '70 - 72 cm', weight: '54 - 58 kg', height: '1m58 - 1m66', hip: '93 - 96 cm' },
+  { size: '30', waist: '73 - 75 cm', weight: '58 - 62 kg', height: '1m60 - 1m68', hip: '96 - 98 cm' },
+  { size: '31', waist: '76 - 78 cm', weight: '62 - 66 kg', height: '1m62 - 1m70', hip: '98 - 101 cm' },
+  { size: '32', waist: '79 - 82 cm', weight: '66 - 70 kg', height: '1m64 - 1m72', hip: '101 - 104 cm' },
 ];
 
 export const CATEGORY_GROUPS = [
-  { slug: 'ao-nam', label: 'Áo Nam' },
-  { slug: 'quan-nam', label: 'Quần Nam' },
+  { slug: 'ao-nu', label: 'Áo Nữ' },
+  { slug: 'vay-dam', label: 'Váy & Đầm' },
+  { slug: 'quan-nu', label: 'Quần Nữ' },
   { slug: 'phu-kien', label: 'Phụ kiện' },
   { slug: 'khac', label: 'Danh mục khác' },
 ];
 
 export const PRESET_CATEGORY_BANNERS = [
-  { label: 'Banner Áo khoác', url: '/images/banners/banner-outerwear.png' },
-  { label: 'Banner Polo & Sơ mi', url: '/images/banners/banner-polo.png' },
-  { label: 'Banner Công sở', url: '/images/banners/hero-office.png' },
-  { label: 'Banner Thể thao', url: '/images/banners/hero-jacket.png' },
-  { label: 'Banner Polo Năng động', url: '/images/banners/hero-polo.png' },
+  { label: 'Banner Công sở nữ', url: '/images/banners/hero-office.jpg' },
+  { label: 'Banner Áo khoác nữ', url: '/images/banners/banner-outerwear.jpg' },
+  { label: 'Banner Váy & Đầm', url: '/images/banners/banner-polo.jpg' },
+  { label: 'Banner Thu Đông', url: '/images/banners/hero-jacket.jpg' },
+  { label: 'Banner Thanh lịch', url: '/images/banners/hero-polo.jpg' },
 ];
 
 export const DEFAULT_OUTERWEAR_BANNER: SectionBanner = {
   eyebrow: 'OUTERWEAR COLLECTION',
   title: 'ÁO KHOÁC THU ĐÔNG',
-  subtitle: 'Áo gió 2 lớp cản gió, Da lộn Velora, Áo phao giữ nhiệt nhẹ tênh',
+  subtitle: 'Áo khoác dạ cao cấp, Áo da sang chảnh & Cardigan len mềm mịn',
   to: '/collections/ao-khoac',
-  image: '/images/banners/banner-outerwear.png',
+  image: '/images/banners/banner-outerwear.jpg',
 };
 
 export const DEFAULT_POLO_BANNER: SectionBanner = {
-  eyebrow: 'SMART CASUAL & OFFICE',
-  title: 'POLO & SƠ MI LỊCH LÃM',
-  subtitle: 'Thoáng khí tự nhiên & Sợi tre Bamboo Silk chống nhăn suốt 8 giờ làm việc',
-  to: '/collections/ao-polo',
-  image: '/images/banners/banner-polo.png',
+  eyebrow: 'ELEGANT & PARTY COLLECTION',
+  title: 'VÁY ĐẦM & SƠ MI THANH LỊCH',
+  subtitle: 'Chất liệu mềm rũ tự nhiên, tôn dáng dịu dàng từ công sở đến dự tiệc',
+  to: '/collections/vay-dam',
+  image: '/images/banners/banner-polo.jpg',
 };
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -194,4 +181,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroSlides: HERO_SLIDES,
   outerwearBanner: DEFAULT_OUTERWEAR_BANNER,
   poloBanner: DEFAULT_POLO_BANNER,
+  showCombos: true,
+  combos: MIX_MATCH_COMBOS,
+  showFabrics: true,
+  fabrics: FABRIC_TECH_CARDS,
 };

@@ -10,26 +10,18 @@ import {
   ArrowRight,
   ExternalLink,
 } from 'lucide-react';
-import { MEGA_MENU_AO, MEGA_MENU_QUAN } from '../config/shop';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { fetchCategories, fetchProducts, resolveMediaUrl } from '../lib/api';
-import { FALLBACK_CATEGORIES } from '../data/fallbackCatalog';
 import { formatVND } from '../lib/format';
 import type { CategoryInfo, Product } from '../types/product';
 import { BrandLogo } from './BrandLogo';
-
-const DEFAULT_IMG_MAP: Record<string, string> = {
-  ...Object.fromEntries(MEGA_MENU_AO.map((m) => [m.slug, m.image])),
-  ...Object.fromEntries(MEGA_MENU_QUAN.map((m) => [m.slug, m.image])),
-  'phu-kien': '/images/products/belt-leather.png',
-};
 
 export function Header() {
   const navigate = useNavigate();
   const { settings, phoneHref } = useSiteSettings();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [activeMega, setActiveMega] = useState<'ao' | 'quan' | 'phukien' | null>(null);
-  const [categories, setCategories] = useState<CategoryInfo[]>(FALLBACK_CATEGORIES);
+  const [activeMega, setActiveMega] = useState<'ao' | 'vay' | 'quan' | 'phukien' | null>(null);
+  const [categories, setCategories] = useState<CategoryInfo[]>([]);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<Product[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -39,9 +31,15 @@ export function Header() {
     const controller = new AbortController();
     fetchCategories(controller.signal)
       .then((list) => {
-        if (Array.isArray(list) && list.length > 0) setCategories(list);
+        if (!controller.signal.aborted) {
+          setCategories(Array.isArray(list) ? list : []);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setCategories([]);
+        }
+      });
     return () => controller.abort();
   }, []);
 
@@ -79,15 +77,27 @@ export function Header() {
   }, [query]);
 
   const aoCategories = useMemo(
-    () => categories.filter((c) => c.group === 'ao-nam'),
+    () => categories.filter((c) => c.group === 'ao-nu' || c.group === 'ao-nam'),
+    [categories]
+  );
+  const vayCategories = useMemo(
+    () => categories.filter((c) => c.group === 'vay-dam'),
     [categories]
   );
   const quanCategories = useMemo(
-    () => categories.filter((c) => c.group === 'quan-nam'),
+    () => categories.filter((c) => c.group === 'quan-nu' || c.group === 'quan-nam'),
     [categories]
   );
   const otherCategories = useMemo(
-    () => categories.filter((c) => c.group !== 'ao-nam' && c.group !== 'quan-nam'),
+    () =>
+      categories.filter(
+        (c) =>
+          c.group !== 'ao-nu' &&
+          c.group !== 'ao-nam' &&
+          c.group !== 'vay-dam' &&
+          c.group !== 'quan-nu' &&
+          c.group !== 'quan-nam'
+      ),
     [categories]
   );
 
@@ -101,6 +111,31 @@ export function Header() {
       navigate('/collections/all');
     }
   };
+
+  const activeMegaMeta = useMemo(() => {
+    if (activeMega === 'ao' && aoCategories.length > 0) {
+      return {
+        title: 'Danh mục Áo Nữ',
+        to: '/collections/ao-nu',
+        items: aoCategories,
+      };
+    }
+    if (activeMega === 'vay' && vayCategories.length > 0) {
+      return {
+        title: 'Danh mục Váy & Đầm',
+        to: '/collections/vay-dam-group',
+        items: vayCategories,
+      };
+    }
+    if (activeMega === 'quan' && quanCategories.length > 0) {
+      return {
+        title: 'Danh mục Quần Nữ',
+        to: '/collections/quan-nu',
+        items: quanCategories,
+      };
+    }
+    return null;
+  }, [activeMega, aoCategories, vayCategories, quanCategories]);
 
   return (
     <>
@@ -150,7 +185,7 @@ export function Header() {
                     setQuery(e.target.value);
                     setShowSuggestions(true);
                   }}
-                  placeholder="Bạn đang tìm gì? (VD: Áo khoác, Polo, EWCW001...)"
+                  placeholder="Bạn đang tìm gì? (VD: Áo khoác, Váy đầm, Cardigan, PBA001...)"
                   className="h-full flex-1 bg-transparent px-3 text-[13.5px] text-[#111827] placeholder-[#6B7280] focus:outline-none"
                 />
                 <button
@@ -268,58 +303,76 @@ export function Header() {
           onMouseLeave={() => setActiveMega(null)}
           className="relative hidden lg:block border-b border-[#E5E7EB] bg-white"
         >
-          <div className="mx-auto flex h-[47px] max-w-[1360px] items-center justify-center gap-8 px-6 text-[13px] font-semibold tracking-wide text-[#111827]">
+          <div className="mx-auto flex h-[47px] max-w-[1360px] items-center justify-center gap-7 px-6 text-[13px] font-semibold tracking-wide text-[#111827]">
             <Link to="/collections/san-pham-moi" className="hover:text-[#B4392F] transition">
               SẢN PHẨM MỚI
             </Link>
 
-            <div onMouseEnter={() => setActiveMega('ao')} className="flex h-full items-center">
-              <Link
-                to="/collections/ao-nam"
-                className="inline-flex items-center gap-1 hover:text-[#B4392F] transition"
-              >
-                <span>ÁO NAM</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </Link>
-            </div>
+            {aoCategories.length > 0 && (
+              <div onMouseEnter={() => setActiveMega('ao')} className="flex h-full items-center">
+                <Link
+                  to="/collections/ao-nu"
+                  className="inline-flex items-center gap-1 hover:text-[#B4392F] transition"
+                >
+                  <span>ÁO NỮ</span>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            )}
 
-            <div onMouseEnter={() => setActiveMega('quan')} className="flex h-full items-center">
-              <Link
-                to="/collections/quan-nam"
-                className="inline-flex items-center gap-1 hover:text-[#B4392F] transition"
-              >
-                <span>QUẦN NAM</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </Link>
-            </div>
+            {vayCategories.length > 0 && (
+              <div onMouseEnter={() => setActiveMega('vay')} className="flex h-full items-center">
+                <Link
+                  to="/collections/vay-dam-group"
+                  className="inline-flex items-center gap-1 hover:text-[#B4392F] transition"
+                >
+                  <span>VÁY & ĐẦM</span>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            )}
 
-            <div
-              onMouseEnter={() => setActiveMega('phukien')}
-              className="relative flex h-full items-center"
-            >
-              <Link
-                to="/collections/phu-kien"
-                className="inline-flex items-center gap-1 hover:text-[#B4392F] transition"
-              >
-                <span>PHỤ KIỆN & KHÁC</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </Link>
+            {quanCategories.length > 0 && (
+              <div onMouseEnter={() => setActiveMega('quan')} className="flex h-full items-center">
+                <Link
+                  to="/collections/quan-nu"
+                  className="inline-flex items-center gap-1 hover:text-[#B4392F] transition"
+                >
+                  <span>QUẦN NỮ</span>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            )}
 
-              {activeMega === 'phukien' && (
-                <div className="absolute left-0 top-full z-50 w-56 rounded-b-xl border border-[#E5E7EB] bg-white p-2 shadow-xl">
-                  {otherCategories.map((c) => (
-                    <Link
-                      key={c.slug}
-                      to={`/collections/${c.slug}`}
-                      onClick={() => setActiveMega(null)}
-                      className="block rounded-lg px-3 py-2 text-sm font-medium text-[#111827] hover:bg-[#F3F4F6]"
-                    >
-                      {c.name}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+            {otherCategories.length > 0 && (
+              <div
+                onMouseEnter={() => setActiveMega('phukien')}
+                className="relative flex h-full items-center"
+              >
+                <Link
+                  to={`/collections/${otherCategories[0].slug}`}
+                  className="inline-flex items-center gap-1 hover:text-[#B4392F] transition"
+                >
+                  <span>PHỤ KIỆN & KHÁC</span>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </Link>
+
+                {activeMega === 'phukien' && (
+                  <div className="absolute left-0 top-full z-50 w-56 rounded-b-xl border border-[#E5E7EB] bg-white p-2 shadow-xl">
+                    {otherCategories.map((c) => (
+                      <Link
+                        key={c.slug}
+                        to={`/collections/${c.slug}`}
+                        onClick={() => setActiveMega(null)}
+                        className="block rounded-lg px-3 py-2 text-sm font-medium text-[#111827] hover:bg-[#F3F4F6]"
+                      >
+                        {c.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <Link to="/collections/all" className="hover:text-[#B4392F] transition">
               TẤT CẢ SẢN PHẨM
@@ -336,28 +389,24 @@ export function Header() {
             </a>
           </div>
 
-          {(activeMega === 'ao' || activeMega === 'quan') && (
+          {activeMegaMeta && (
             <div className="absolute left-0 right-0 top-full z-50 border-b border-[#E5E7EB] bg-white shadow-2xl">
               <div className="mx-auto max-w-[1160px] px-6 py-6">
                 <div className="mb-3 flex items-center justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">
-                    {activeMega === 'ao' ? 'Danh mục Áo Nam' : 'Danh mục Quần Nam'}
+                    {activeMegaMeta.title}
                   </h4>
                   <Link
-                    to={activeMega === 'ao' ? '/collections/ao-nam' : '/collections/quan-nam'}
+                    to={activeMegaMeta.to}
                     onClick={() => setActiveMega(null)}
                     className="text-xs font-semibold text-[#B4392F] hover:underline"
                   >
                     Xem tất cả »
                   </Link>
                 </div>
-                <div
-                  className={`grid gap-4 ${
-                    activeMega === 'ao' ? 'grid-cols-5' : 'grid-cols-3 sm:grid-cols-4 max-w-[820px]'
-                  }`}
-                >
-                  {(activeMega === 'ao' ? aoCategories : quanCategories).map((tile) => {
-                    const thumb = resolveMediaUrl(DEFAULT_IMG_MAP[tile.slug] || tile.banner);
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4">
+                  {activeMegaMeta.items.map((tile) => {
+                    const thumb = resolveMediaUrl(tile.banner || '/images/banners/hero-office.jpg');
                     return (
                       <Link
                         key={tile.slug}
@@ -365,11 +414,11 @@ export function Header() {
                         onClick={() => setActiveMega(null)}
                         className="group flex flex-col items-center rounded-xl border border-[#F3F4F6] bg-[#FAFAFA] p-2.5 text-center hover:border-[#141619] transition"
                       >
-                        <div className="mb-2 aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#EDEEF0]">
+                        <div className="mb-2 aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#EDEEF0]">
                           <img
                             src={thumb}
                             alt={tile.name}
-                            className="h-full w-full object-cover object-top group-hover:scale-105 transition duration-300"
+                            className="h-full w-full object-cover object-[center_20%] group-hover:scale-105 transition duration-300"
                           />
                         </div>
                         <span className="text-sm font-semibold text-[#111827] group-hover:text-[#B4392F]">
@@ -431,7 +480,7 @@ export function Header() {
               {aoCategories.length > 0 && (
                 <div>
                   <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
-                    Áo Nam
+                    Áo Nữ
                   </p>
                   <div className="space-y-1">
                     {aoCategories.map((item) => (
@@ -448,23 +497,45 @@ export function Header() {
                 </div>
               )}
 
-              <div>
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
-                  Quần Nam & Khác
-                </p>
-                <div className="space-y-1">
-                  {[...quanCategories, ...otherCategories].map((item) => (
-                    <Link
-                      key={item.slug}
-                      to={`/collections/${item.slug}`}
-                      onClick={() => setDrawerOpen(false)}
-                      className="block rounded-lg px-3 py-2.5 text-sm font-medium text-[#111827] hover:bg-[#F3F4F6]"
-                    >
-                      {item.name}
-                    </Link>
-                  ))}
+              {vayCategories.length > 0 && (
+                <div>
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+                    Váy & Đầm
+                  </p>
+                  <div className="space-y-1">
+                    {vayCategories.map((item) => (
+                      <Link
+                        key={item.slug}
+                        to={`/collections/${item.slug}`}
+                        onClick={() => setDrawerOpen(false)}
+                        className="block rounded-lg px-3 py-2.5 text-sm font-medium text-[#111827] hover:bg-[#F3F4F6]"
+                      >
+                        {item.name}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {(quanCategories.length > 0 || otherCategories.length > 0) && (
+                <div>
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+                    Quần Nữ & Khác
+                  </p>
+                  <div className="space-y-1">
+                    {[...quanCategories, ...otherCategories].map((item) => (
+                      <Link
+                        key={item.slug}
+                        to={`/collections/${item.slug}`}
+                        onClick={() => setDrawerOpen(false)}
+                        className="block rounded-lg px-3 py-2.5 text-sm font-medium text-[#111827] hover:bg-[#F3F4F6]"
+                      >
+                        {item.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="border-t border-[#E5E7EB] pt-4 space-y-2.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">

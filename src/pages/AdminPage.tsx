@@ -73,6 +73,8 @@ import type {
   AdminStats,
   CategoryInfo,
   CategoryPayload,
+  ComboCard,
+  FabricCard,
   HeroSlide,
   Product,
   ProductColor,
@@ -118,8 +120,8 @@ function buildEmptyCategoryForm(): CategoryPayload {
   return {
     name: '',
     slug: '',
-    group: 'ao-nam',
-    banner: '/images/banners/banner-outerwear.png',
+    group: 'ao-nu',
+    banner: '/images/banners/banner-outerwear.jpg',
     subtitle: '',
     sortOrder: 0,
   };
@@ -305,7 +307,7 @@ export function AdminPage() {
   // --- Product Handlers ---
   const openAddModal = () => {
     setEditingId(null);
-    setForm(buildEmptyProductForm(categories[0]?.slug || 'ao-khoac'));
+    setForm(buildEmptyProductForm(categories[0]?.slug || ''));
     setPriceInput('399000');
     setStockInput('30');
     setImageUrlInput('');
@@ -441,7 +443,7 @@ export function AdminPage() {
   const switchSizeType = (nextType: SizeType) => {
     setForm((prev) => {
       if (prev.sizeType === nextType) return prev;
-      const defaultSizes = nextType === 'number' ? ['29', '30', '31', '32'] : ['S', 'M', 'L', 'XL'];
+      const defaultSizes = nextType === 'number' ? ['26', '27', '28', '29', '30'] : ['S', 'M', 'L', 'XL'];
       return {
         ...prev,
         sizeType: nextType,
@@ -501,6 +503,10 @@ export function AdminPage() {
 
     if (!form.name.trim() || !form.sku.trim()) {
       setFormError('Vui lòng nhập Tên sản phẩm và Mã SKU.');
+      return;
+    }
+    if (!form.category.trim()) {
+      setFormError('Vui lòng tạo ít nhất 1 danh mục ở mục Quản lý danh mục trước khi thêm sản phẩm.');
       return;
     }
     if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
@@ -619,7 +625,7 @@ export function AdminPage() {
       name: cat.name,
       slug: cat.slug,
       group: cat.group || 'khac',
-      banner: cat.banner || '/images/banners/hero-office.png',
+      banner: cat.banner || '/images/banners/hero-office.jpg',
       subtitle: cat.subtitle || '',
       sortOrder: cat.sortOrder || 0,
     });
@@ -792,7 +798,7 @@ export function AdminPage() {
           subtitle: 'Thiết kế tinh tế, phom dáng chuẩn người Việt',
           ctaLabel: 'XEM NGAY',
           ctaTo: '/collections/all',
-          image: '/images/banners/hero-office.png',
+          image: '/images/banners/hero-office.jpg',
         },
       ],
     }));
@@ -827,6 +833,67 @@ export function AdminPage() {
     setSiteForm((prev) => ({
       ...prev,
       [key]: { ...prev[key], ...patch },
+    }));
+  };
+
+  const updateComboCard = (idx: number, patch: Partial<ComboCard>) => {
+    setSiteForm((prev) => ({
+      ...prev,
+      combos: (prev.combos || []).map((c, i) => (i === idx ? { ...c, ...patch } : c)),
+    }));
+  };
+
+  const addComboCard = () => {
+    setSiteForm((prev) => ({
+      ...prev,
+      showCombos: true,
+      combos: [
+        ...(prev.combos || []),
+        {
+          id: `combo-${Date.now()}`,
+          title: 'Set Đồ Mới',
+          itemsText: 'Mô tả các sản phẩm trong set phối đồ',
+          priceText: 'Liên hệ tư vấn',
+          image: '/images/products/combo-office.jpg',
+          sku: `SET-${(prev.combos?.length || 0) + 1}`,
+        },
+      ],
+    }));
+  };
+
+  const removeComboCard = (idx: number) => {
+    setSiteForm((prev) => ({
+      ...prev,
+      combos: (prev.combos || []).filter((_, i) => i !== idx),
+    }));
+  };
+
+  const updateFabricCard = (idx: number, patch: Partial<FabricCard>) => {
+    setSiteForm((prev) => ({
+      ...prev,
+      fabrics: (prev.fabrics || []).map((f, i) => (i === idx ? { ...f, ...patch } : f)),
+    }));
+  };
+
+  const addFabricCard = () => {
+    setSiteForm((prev) => ({
+      ...prev,
+      showFabrics: true,
+      fabrics: [
+        ...(prev.fabrics || []),
+        {
+          title: 'CHẤT LIỆU CAO CẤP',
+          subtitle: 'Mềm mịn, giữ phom đẹp và thoáng mát suốt cả ngày',
+          image: '/images/products/fabric-tweed.jpg',
+        },
+      ],
+    }));
+  };
+
+  const removeFabricCard = (idx: number) => {
+    setSiteForm((prev) => ({
+      ...prev,
+      fabrics: (prev.fabrics || []).filter((_, i) => i !== idx),
     }));
   };
 
@@ -1663,6 +1730,23 @@ export function AdminPage() {
                 </button>
               </div>
 
+              {categories.length === 0 ? (
+                <div className="rounded-2xl border border-[#E5E7EB] bg-white py-14 px-4 text-center space-y-3">
+                  <p className="text-sm font-bold text-[#111827]">Chưa có danh mục sản phẩm nào</p>
+                  <p className="text-xs text-[#6B7280]">
+                    Bấm nút "Thêm danh mục mới" để tạo danh mục cho cửa hàng thời trang nữ của bạn.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openAddCategoryModal}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#B4392F] px-4 text-xs font-bold text-white hover:bg-[#9C2E25] transition cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Thêm danh mục mới</span>
+                  </button>
+                </div>
+              ) : (
+              <>
               {/* Mobile Category Card List */}
               <div className="space-y-3 md:hidden">
                 {categories.map((cat) => {
@@ -1805,6 +1889,8 @@ export function AdminPage() {
                   </table>
                 </div>
               </div>
+              </>
+              )}
             </div>
           )}
 
@@ -1860,6 +1946,20 @@ export function AdminPage() {
                       className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm focus:border-[#141619] focus:outline-none"
                     />
                   </div>
+                  {sanitizePhoneDigits(siteForm.phone) !== sanitizePhoneDigits(siteForm.phoneDisplay) && (
+                    <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                      <span>
+                        Số bấm gọi (<strong>{sanitizePhoneDigits(siteForm.phone)}</strong>) đang khác số hiển thị (<strong>{siteForm.phoneDisplay}</strong>). Hãy bấm nút bên cạnh để đồng bộ.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleAutoFormatPhone}
+                        className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 cursor-pointer"
+                      >
+                        Đồng bộ ngay
+                      </button>
+                    </div>
+                  )}
                   <div>
                     <label className="mb-1 block text-xs font-bold text-[#374151]">
                       Link Chat Zalo
@@ -2108,22 +2208,22 @@ export function AdminPage() {
                 </div>
               </section>
 
-              {/* 3. Section Banners (Outerwear & Polo) */}
+              {/* 3. Section Banners (Outerwear & Dresses) */}
               <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-2xs space-y-5">
                 <div className="border-b border-[#F3F4F6] pb-4">
                   <h2 className="text-base font-bold text-[#111827]">
                     Banner Bộ sưu tập trên Trang chủ
                   </h2>
                   <p className="text-xs text-[#6B7280]">
-                    Tùy chỉnh 2 banner ngang lớn của khối Áo Khoác và khối Polo & Sơ Mi ngay trên trang chủ.
+                    Tùy chỉnh 2 banner ngang lớn cho bộ sưu tập Áo khoác nữ và Váy đầm / Sơ mi ngay trên trang chủ.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                   {(
                     [
-                      { key: 'outerwearBanner', label: 'Banner Bộ sưu tập #1 (Áo khoác)' },
-                      { key: 'poloBanner', label: 'Banner Bộ sưu tập #2 (Polo & Sơ mi)' },
+                      { key: 'outerwearBanner', label: 'Banner Bộ sưu tập #1 (Áo khoác nữ)' },
+                      { key: 'poloBanner', label: 'Banner Bộ sưu tập #2 (Váy đầm & Sơ mi)' },
                     ] as const
                   ).map(({ key, label }) => {
                     const banner = siteForm[key];
@@ -2223,6 +2323,230 @@ export function AdminPage() {
                       </div>
                     );
                   })}
+                </div>
+              </section>
+
+              {/* 4. Mix & Match Combos Section */}
+              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
+                  <div>
+                    <h2 className="text-base font-bold text-[#111827]">
+                      Khối Gợi Ý Phối Đồ · Mix & Match ({(siteForm.combos || []).length} thẻ)
+                    </h2>
+                    <p className="text-xs text-[#6B7280]">
+                      Bật/tắt hoặc tự thay ảnh và nội dung các bộ phối đồ nữ hiển thị trên trang chủ.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-[#111827] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={siteForm.showCombos !== false}
+                        onChange={(e) => setSiteForm({ ...siteForm, showCombos: e.target.checked })}
+                        className="h-4 w-4 accent-[#16A34A]"
+                      />
+                      <span>Hiển thị mục này</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={addComboCard}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#141619] px-3.5 text-xs font-bold text-white hover:bg-[#B4392F] transition cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Thêm set đồ</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(siteForm.combos || []).map((combo, idx) => (
+                    <div
+                      key={`${combo.id}-${idx}`}
+                      className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                          Set phối #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeComboCard(idx)}
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2 text-[11px] font-bold text-[#B4392F] hover:bg-[#B4392F] hover:text-white cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Xóa</span>
+                        </button>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <img
+                          src={resolveMediaUrl(combo.image)}
+                          alt={combo.title}
+                          className="h-24 w-18 shrink-0 rounded-lg object-cover object-top bg-[#EDEEF0]"
+                        />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <label className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#141619] px-2.5 text-[11px] font-bold text-white hover:bg-[#B4392F] cursor-pointer">
+                              <Upload className="h-3 w-3" />
+                              <span>{siteUploadingKey === `combo-${idx}` ? 'Đang tải...' : 'Tải ảnh'}</span>
+                              <input
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                onChange={(e) =>
+                                  handleUploadSiteImage(
+                                    `combo-${idx}`,
+                                    (url) => updateComboCard(idx, { image: url }),
+                                    e
+                                  )
+                                }
+                                className="hidden"
+                              />
+                            </label>
+                            <input
+                              type="text"
+                              value={combo.image}
+                              onChange={(e) => updateComboCard(idx, { image: e.target.value })}
+                              placeholder="URL ảnh"
+                              className="h-8 min-w-0 flex-1 rounded-lg border border-[#E5E7EB] bg-white px-2 text-xs"
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            value={combo.title}
+                            onChange={(e) => updateComboCard(idx, { title: e.target.value })}
+                            placeholder="Tên set phối đồ"
+                            className="h-8 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs font-semibold"
+                          />
+                          <input
+                            type="text"
+                            value={combo.itemsText}
+                            onChange={(e) => updateComboCard(idx, { itemsText: e.target.value })}
+                            placeholder="Thành phần set đồ"
+                            className="h-8 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs"
+                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={combo.priceText}
+                              onChange={(e) => updateComboCard(idx, { priceText: e.target.value })}
+                              placeholder="Giá hiển thị"
+                              className="h-8 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs"
+                            />
+                            <input
+                              type="text"
+                              value={combo.sku}
+                              onChange={(e) => updateComboCard(idx, { sku: e.target.value })}
+                              placeholder="Mã set"
+                              className="h-8 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* 5. Fabrics Section */}
+              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F3F4F6] pb-4">
+                  <div>
+                    <h2 className="text-base font-bold text-[#111827]">
+                      Khối Chất Liệu Cao Cấp ({(siteForm.fabrics || []).length} thẻ)
+                    </h2>
+                    <p className="text-xs text-[#6B7280]">
+                      Bật/tắt hoặc tự chỉnh ảnh và mô tả chất liệu vải hiển thị ở cuối trang chủ.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-[#111827] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={siteForm.showFabrics !== false}
+                        onChange={(e) => setSiteForm({ ...siteForm, showFabrics: e.target.checked })}
+                        className="h-4 w-4 accent-[#16A34A]"
+                      />
+                      <span>Hiển thị mục này</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={addFabricCard}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#141619] px-3.5 text-xs font-bold text-white hover:bg-[#B4392F] transition cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Thêm chất liệu</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(siteForm.fabrics || []).map((fc, idx) => (
+                    <div
+                      key={`${fc.title}-${idx}`}
+                      className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                          Chất liệu #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeFabricCard(idx)}
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2 text-[11px] font-bold text-[#B4392F] hover:bg-[#B4392F] hover:text-white cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Xóa</span>
+                        </button>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <img
+                          src={resolveMediaUrl(fc.image)}
+                          alt={fc.title}
+                          className="h-24 w-18 shrink-0 rounded-lg object-cover object-top bg-[#EDEEF0]"
+                        />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <label className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#141619] px-2.5 text-[11px] font-bold text-white hover:bg-[#B4392F] cursor-pointer">
+                              <Upload className="h-3 w-3" />
+                              <span>{siteUploadingKey === `fabric-${idx}` ? 'Đang tải...' : 'Tải ảnh'}</span>
+                              <input
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                onChange={(e) =>
+                                  handleUploadSiteImage(
+                                    `fabric-${idx}`,
+                                    (url) => updateFabricCard(idx, { image: url }),
+                                    e
+                                  )
+                                }
+                                className="hidden"
+                              />
+                            </label>
+                            <input
+                              type="text"
+                              value={fc.image}
+                              onChange={(e) => updateFabricCard(idx, { image: e.target.value })}
+                              placeholder="URL ảnh"
+                              className="h-8 min-w-0 flex-1 rounded-lg border border-[#E5E7EB] bg-white px-2 text-xs"
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            value={fc.title}
+                            onChange={(e) => updateFabricCard(idx, { title: e.target.value })}
+                            placeholder="Tên chất liệu"
+                            className="h-8 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs font-semibold"
+                          />
+                          <input
+                            type="text"
+                            value={fc.subtitle}
+                            onChange={(e) => updateFabricCard(idx, { subtitle: e.target.value })}
+                            placeholder="Mô tả ngắn"
+                            className="h-8 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </section>
 
@@ -2402,11 +2726,15 @@ export function AdminPage() {
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
                     className="select-field h-10 w-full rounded-xl border border-[#E5E7EB] bg-white pl-3 text-sm focus:border-[#141619] focus:outline-none"
                   >
-                    {categories.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.name}
-                      </option>
-                    ))}
+                    {categories.length === 0 ? (
+                      <option value="">-- Chưa có danh mục --</option>
+                    ) : (
+                      categories.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 
@@ -2558,7 +2886,7 @@ export function AdminPage() {
                           : 'text-[#4B5563] hover:text-[#111827]'
                       }`}
                     >
-                      Kích thước Số (28, 29, 30...)
+                      Kích thước Số (26, 27, 28...)
                     </button>
                   </div>
                 </div>
@@ -2566,13 +2894,13 @@ export function AdminPage() {
                 {form.sizeType === 'letter' ? (
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] text-[#6B7280]">Size áo / freesize phổ biến:</span>
+                      <span className="text-[11px] text-[#6B7280]">Size áo / váy / freesize nữ phổ biến:</span>
                       <button
                         type="button"
-                        onClick={() => setForm({ ...form, sizes: ['S', 'M', 'L', 'XL', 'XXL'] })}
+                        onClick={() => setForm({ ...form, sizes: ['S', 'M', 'L', 'XL'] })}
                         className="text-[11px] font-bold text-[#B4392F] hover:underline cursor-pointer"
                       >
-                        Chọn nhanh S–XXL
+                        Chọn nhanh S–XL
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -2599,15 +2927,15 @@ export function AdminPage() {
                   <div className="space-y-3">
                     <div>
                       <div className="mb-1.5 flex items-center justify-between">
-                        <span className="text-[11px] text-[#6B7280]">Size quần (28–36):</span>
+                        <span className="text-[11px] text-[#6B7280]">Size quần / chân váy nữ (26–32):</span>
                         <button
                           type="button"
                           onClick={() =>
-                            setForm({ ...form, sizes: ['28', '29', '30', '31', '32', '33', '34'] })
+                            setForm({ ...form, sizes: ['26', '27', '28', '29', '30', '31', '32'] })
                           }
                           className="text-[11px] font-bold text-[#B4392F] hover:underline cursor-pointer"
                         >
-                          Chọn nhanh 28–34
+                          Chọn nhanh 26–32
                         </button>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -2633,13 +2961,13 @@ export function AdminPage() {
 
                     <div>
                       <div className="mb-1.5 flex items-center justify-between">
-                        <span className="text-[11px] text-[#6B7280]">Size giày / phụ kiện số (38–44):</span>
+                        <span className="text-[11px] text-[#6B7280]">Size giày nữ (35–40):</span>
                         <button
                           type="button"
-                          onClick={() => setForm({ ...form, sizes: ['39', '40', '41', '42', '43'] })}
+                          onClick={() => setForm({ ...form, sizes: ['35', '36', '37', '38', '39'] })}
                           className="text-[11px] font-bold text-[#B4392F] hover:underline cursor-pointer"
                         >
-                          Chọn nhanh 39–43
+                          Chọn nhanh 35–39
                         </button>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -2971,7 +3299,7 @@ export function AdminPage() {
                   required
                   value={catForm.name}
                   onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
-                  placeholder="VD: Quần Short, Áo Len, Giày Da..."
+                  placeholder="VD: Đầm dự tiệc, Chân váy, Áo cardigan..."
                   className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm focus:border-[#141619] focus:outline-none"
                 />
               </div>
